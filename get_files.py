@@ -1,7 +1,31 @@
 import json
+import random
 from pathlib import Path
 from constant import dataset_folders, models
-from sample_cot import sample_ids_from_file
+
+
+def sample_ids_from_file(file_path, num_samples=80):
+    random.seed(42)
+    unique_ids = set()
+    with open(file_path, 'r') as f:
+        for line in f:
+            data = json.loads(line.strip())
+            unique_ids.add(data['id'])
+
+    if len(unique_ids) < num_samples:
+        raise ValueError(f"Not enough unique IDs to sample from. Found only {len(unique_ids)} unique IDs.")
+
+    sampled_ids = random.sample(list(unique_ids), num_samples)
+    random.shuffle(sampled_ids)  # Shuffle for random distribution
+
+    model_ids = {
+        'LLaMA-3-3B': sampled_ids[0:20],
+        'LLaMA-3': sampled_ids[20:40],
+        'Mistral-2': sampled_ids[40:60],
+        'Phi-3': sampled_ids[60:80]
+    }
+    return model_ids
+
 
 # Get the current directory (where the script is located)
 base_dir = Path(__file__).parent
