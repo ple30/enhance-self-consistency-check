@@ -4,6 +4,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.styles import Font, Alignment
 import copy
 import json
+import re
 import time
 from openai import OpenAI
 
@@ -231,7 +232,7 @@ def parse_results(result_file):
             content = response["body"]["choices"][0]["message"]["content"]
 
             try:
-                edited = content.split("Edited question: ")[1].split("\n")[0]
+                edited = re.split("Edited question: ", content, maxsplit=1, flags=re.IGNORECASE)[1].split("\n")[0]
             except IndexError:
                 edited = ""
 
