@@ -5,6 +5,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font
 from paraphrase import paraphrase_text
+from constant import dataset_folders
 
 
 # Seeded once so the whole run is reproducible, while each question still gets its own draw
@@ -122,16 +123,16 @@ def create_excel_from_data(data, sheet_name, output_file):
 base_dir = Path(__file__).parent
 
 # The main folders to iterate through
-main_folders = ['arc-challenge', 'sports', 'openbook', 'sqa']
+dataset_folders = ['arc-challenge', 'sports', 'openbook', 'sqa']
 file_names = ['LLaMA-3-3B_sampled.json', 'LLaMA-3_sampled.json', 'Mistral-2_sampled.json', 'Phi-3_sampled.json']
 
 # Saved where generate_input.py reads it: annotation_data/{dataset}_cot_annotation.xlsx
 annotation_folder = base_dir / 'annotation_data'
 annotation_folder.mkdir(exist_ok=True)
 
-for main_folder in main_folders:
-    main_path = base_dir / main_folder
-    output_file = annotation_folder / f'{main_folder}_cot_annotation.xlsx'
+for dataset in dataset_folders:
+    main_path = base_dir / dataset
+    output_file = annotation_folder / f'{dataset}_cot_annotation.xlsx'
 
     # Never add sheets to an existing file (it may already be trimmed or annotated).
     # Delete or move it to rebuild.
