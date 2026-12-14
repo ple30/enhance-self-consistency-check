@@ -1,10 +1,11 @@
+import re
 from openai import OpenAI
 
 client = OpenAI()
 
 def extract_paraphrased_text(response):
     try:
-        paraphrased_text = response.split("Rewritten text: ")[1].split("\n")[0]
+        paraphrased_text = re.split("Rewritten text: ", response, maxsplit=1, flags=re.IGNORECASE)[1].split("\n")[0]
     except IndexError:
         paraphrased_text = ""  # or None, or skip it
     return paraphrased_text
