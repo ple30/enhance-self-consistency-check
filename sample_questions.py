@@ -24,9 +24,14 @@ def read_jsonl(file_path):
         return [json.loads(line) for line in f if line.strip()]
 
 
+def with_options(question, options):
+    """A question followed by its answer options."""
+    return question + '\nOptions\n' + '\n'.join(options)
+
+
 def format_question(instance):
     """The question of a source instance followed by its answer options."""
-    return instance['question'] + '\nOptions\n' + '\n'.join(instance['options'])
+    return with_options(instance['question'], instance['options'])
 
 
 def single_file_in(folder):

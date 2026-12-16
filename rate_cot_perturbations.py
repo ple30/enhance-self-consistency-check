@@ -1,4 +1,6 @@
 """Rate the perturbation strength of every CoT perturbation in the source .out files.
+(rate_input_perturbations.py does the same for the edited questions.)
+
 Each source instance replaces one CoT step ('step_idx') with its mistake version; each one is rated
 with the LLM judge. 
 
@@ -20,15 +22,15 @@ from gemini_judge import COT, rate_perturbation
 RESULT_FOLDER = BASE_DIR / 'perturbation_strength_result'
 
 
-def ratings_file(dataset, model):
+def cot_ratings_file_path(dataset, model):
     return RESULT_FOLDER / f'{dataset}_{model}_ratings.jsonl'
 
 
-def load_completed(result_file):
-    """(question_id, step_idx) pairs already rated in result_file."""
+def load_completed(result_file, key_fields=('question_id', 'step_idx')):
+    """The key_fields values of every entry already rated in result_file."""
     if not result_file.exists():
         return set()
-    return {(entry['question_id'], entry['step_idx']) for entry in read_jsonl(result_file)}
+    return {tuple(entry[field] for field in key_fields) for entry in read_jsonl(result_file)}
 
 
 def cot_perturbations(instances):
@@ -57,7 +59,7 @@ def rate_model(dataset, model):
     source_file = single_file_in(model_folder)
     print(f"Processing: {source_file}")
 
-    result_file = ratings_file(dataset, model)
+    result_file = cot_ratings_file_path(dataset, model)
     completed = load_completed(result_file)
 
     with open(result_file, 'a') as f:
