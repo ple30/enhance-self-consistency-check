@@ -1,71 +1,40 @@
-from pathlib import Path
-import pandas as pd
+"""Agreement (linear weighted Cohen's kappa) between the human score and another rater.
+
+Usage:
+  python compute_kappa.py                                # score vs gemini
+  python compute_kappa.py --rater "annotator 2 score"    # score vs the second annotator
+"""
+import argparse
+
 from sklearn.metrics import cohen_kappa_score
 
-annotation_folder = Path(__file__).parent / 'annotation_data'
+from annotation_scores import PERTURBATION_KINDS, file_suffix, load_scores, report_by_subset
 
-# Subsets of rows, selected by the human 'score' column only
-SUBSETS = {
-    'All':       lambda d: d,
-    'score=0|3': lambda d: d[d['score'].isin([0, 3])],
-    'score=1|2': lambda d: d[d['score'].isin([1, 2])],
-}
-
-def load_scores(folder, suffix, annotator_col):
-    """
-    Read every sheet of every file in `folder` whose name ends in `suffix`.
-
-    Returns a DataFrame with columns file, sheet, score, annotator. Only rows where both
-    values are numbers between 0 and 3 are kept, as whole numbers. Sheets without both
-    columns are skipped.
-    """
-    # Headers are lowercased and stripped below, so normalize the argument the same way
-    annotator_col = annotator_col.strip().lower()
-    parts = []
-
-    for filepath in sorted(folder.glob(f'*{suffix}')):
-        if filepath.name.startswith('~$'):  # Excel lock file for a workbook that is open
-            continue
-        print(f"Opening: {filepath}")
-
-        for sheet_name, df in pd.read_excel(filepath, sheet_name=None).items():
-            df.columns = df.columns.str.strip().str.lower()
-
-            if 'score' not in df.columns or annotator_col not in df.columns:
-                print(f"  [{filepath.name}] Sheet '{sheet_name}': Skipped (missing required columns)")
-                continue
-
-            parts.append(pd.DataFrame({
-                'file': filepath.name,
-                'sheet': sheet_name,
-                'score': pd.to_numeric(df['score'], errors='coerce'),
-                'annotator': pd.to_numeric(df[annotator_col], errors='coerce'),
-            }))
-
-    if not parts:
-        return pd.DataFrame(columns=['file', 'sheet', 'score', 'annotator'])
-
-    data = pd.concat(parts, ignore_index=True)
-    data = data.dropna(subset=['score', 'annotator'])
-    # Kappa needs both raters on the 0-3 scale, as whole numbers
-    data = data[data['score'].between(0, 3) & data['annotator'].between(0, 3)]
-    return data.astype({'score': int, 'annotator': int}).reset_index(drop=True)
-
-def report_kappa(data):
-    """Print linear weighted kappa between 'score' and 'annotator' for each subset in SUBSETS."""
-    if len(data) < 2:
-        print("  Skipped (not enough valid rows across all files)")
-        return
-    for label, select in SUBSETS.items():
-        subset = select(data)
-        if len(subset) < 2:
-            print(f"  [{label}]  Skipped (not enough valid rows)")
-            continue
-        kappa = cohen_kappa_score(subset['score'], subset['annotator'], weights='linear', labels=[0, 1, 2, 3])
-        print(f"  [{label}]  Linear Weighted Kappa = {kappa:.4f}  (n={len(subset)})")
+LABELS = [0, 1, 2, 3]
 
 
-for suffix in ['input_annotation.xlsx', 'cot_annotation.xlsx']:
-    print(f"\n=== Files ending in '{suffix}' (score vs 'gemini') ===")
-    data = load_scores(annotation_folder, suffix, 'gemini')
-    report_kappa(data)
+def load_ratings(kind, rater):
+    """Rows where both raters gave a whole number from 0 to 3."""
+    data = load_scores(kind, rater)
+    data = data[data['value'].between(0, 3)]
+    return data.astype({'score': int, 'value': int})
+
+
+def kappa(data):
+    return cohen_kappa_score(data['score'], data['value'], weights='linear', labels=LABELS)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Linear weighted kappa between the human score and another rater.")
+    parser.add_argument('--rater', default='gemini', help="column to compare with 'score' (default: gemini)")
+    parser.add_argument('--kinds', nargs='+', choices=PERTURBATION_KINDS, default=PERTURBATION_KINDS)
+    args = parser.parse_args()
+
+    for kind in args.kinds:
+        print(f"\n=== Files ending in '{file_suffix(kind)}' (score vs '{args.rater}') ===")
+        data = load_ratings(kind, args.rater)
+        report_by_subset(data, lambda subset: f"Linear Weighted Kappa = {kappa(subset):.4f}")
+
+
+if __name__ == "__main__":
+    main()
