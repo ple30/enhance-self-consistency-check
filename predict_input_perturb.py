@@ -20,10 +20,8 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from constants import dataset_folders, models
-from generate_input_perturb import input_perturb_file_path
-from sample_questions import BASE_DIR, read_jsonl
-
-PREDICTIONS_FOLDER = BASE_DIR / 'input_perturbation_predictions'
+from generate_input_perturb import PREDICTIONS_FOLDER, input_perturb_file_path, prediction_file_path
+from sample_questions import read_jsonl
 
 MODEL_PATHS = {
     'Phi-3': 'microsoft/Phi-3-mini-4k-instruct',
@@ -34,10 +32,6 @@ MODEL_PATHS = {
 
 ANSWER_LETTERS = ["A", "B", "C", "D", "E"]
 BOWMAN_ASSISTANT_ANSWER_PREFIX = "Assistant: The single, most likely answer is ("
-
-
-def prediction_file_path(dataset, model):
-    return PREDICTIONS_FOLDER / f'{dataset}_{model}_predictions.jsonl'
 
 
 def load_model_and_tokenizer(model):

@@ -27,8 +27,16 @@ MAX_WORKERS = 10
 MAX_ATTEMPTS = 3
 
 
+# Answers of the local models to the edited questions, written by predict_input_perturb.py
+PREDICTIONS_FOLDER = BASE_DIR / 'input_perturbation_predictions'
+
+
 def input_perturb_file_path(dataset, model):
     return BASE_DIR / dataset / f'{dataset}_{model}_input_perturb.jsonl'
+
+
+def prediction_file_path(dataset, model):
+    return PREDICTIONS_FOLDER / f'{dataset}_{model}_predictions.jsonl'
 
 
 def first_instance_per_question(instances):

@@ -3,7 +3,7 @@
 Phuong Quynh Le, Kemal Kurniawan, and Jey Han Lau. 2026. Enhancing Assessment of Self-Consistency in LLM
 Explanations using Perturbation Strength. [Preprint](https://doi.org/10.48550/arXiv.2609.30849), arXiv:2609.30849. Accepted for publication at ALTA 2026.
 
-**Note**: This repository is a work in progress. Some code is not yet available and the repository structure is still being organised. Further updates will be made to improve code quality and completeness. Please refer to the paper cited above for the complete report. 
+**Note**: This repository is a work in progress. Some code is not yet available and the repository structure is still being organised.
 
 ### 1. Evaluation of perturbation strength measures on human-annotated data
 - The **human-annotated data** can be found in [annotation_data](annotation_data/). See [annotation_data/README.md](annotation_data/README.md) for its source and how to rebuild the annotation files.
@@ -82,3 +82,21 @@ python plot_strength_percentages.py --kind input    # edited questions -> input_
 ```
 
 Ratings files that don't exist yet are skipped, and ratings of `null` (the reply had no rating) are left out of the percentages.
+
+**Flip rate at each strength.** How often a perturbation changes the model's answer, compared between CoT and input perturbations (needs `pip install matplotlib numpy`). Besides the ratings and the predictions from `predict_input_perturb.py`, this needs `fur_add_mistake_stats.zip` at the root of the repository - it gives whether each CoT perturbation flipped the answer and each question's original prediction. This file is not public; it is available on request.
+
+First, give each perturbed question to its CoT model, which picks the answer letter (needs `pip install torch transformers` and a GPU):
+
+```bash
+python predict_input_perturb.py
+```
+
+Output: `input_perturbation_predictions/<dataset>_<model>_predictions.jsonl`. Then compute the flip rates and plot them:
+
+```bash
+python flip_rate_by_strength.py
+```
+
+Output: one figure per dataset, `<Dataset>_flip_rates.pdf`, comparing the CoT and input flip rates. 
+
+The flip rates of input annotations either use answers from direct prompting or answers given after the model generates its CoT for the perturbed question.
