@@ -1,7 +1,8 @@
 """Rate the perturbation strength of every CoT perturbation in the source .out files.
-
 Each source instance replaces one CoT step ('step_idx') with its mistake version; each one is rated
-with the LLM judge. Ratings are appended to perturbation_strength_result/<dataset>_<model>_ratings.jsonl
+with the LLM judge. 
+
+Output: Ratings are appended to perturbation_strength_result/<dataset>_<model>_ratings.jsonl
 as {"question_id", "step_idx", "rating"}. Pairs already in that file are skipped, so a run can be resumed.
 
 Usage:
