@@ -2,17 +2,20 @@
 
 - CoT perturbations: 'mistake_flipped' of every perturbed step in the minimal-mistake results
   (fur_add_mistake_stats.zip), grouped by the ratings from rate_cot_perturbations.py.
-- Input perturbations: the model's answer to the edited question (predict_input_perturb.py) is
-  compared with its original CoT prediction from the same zip, and grouped by the ratings from
-  rate_input_perturbations.py. These comparisons are saved to
-  <predictions folder>/flip_results/<dataset>_<model>_flip_results.jsonl.
+- Input perturbations: the model's answer to the edited question is compared with its original
+  CoT prediction from the same zip, and grouped by the ratings from rate_input_perturbations.py.
+  The answer comes from one of two sets of predictions (--input-predictions):
+    direct  the model picks the answer letter right away (predict_input_perturb.py)
+    cot     the model first generates its CoT for the edited question, then picks the letter
+            (input_perturbation_cot_predictions/; the script that makes these is not in this repository)
+  These comparisons are saved to <predictions folder>/flip_results/<dataset>_<model>_flip_results.jsonl.
 
 Saves one figure per dataset, <Dataset title>_flip_rates.pdf, with a panel per model comparing the
 CoT and input flip rates. Ratings of null are left out.
 
 Usage:
-  python flip_rate_by_strength.py                            # input answers from predict_input_perturb.py
-  python flip_rate_by_strength.py --input-predictions cot    # input answers given with CoT prompting
+  python flip_rate_by_strength.py                            # letter picked right away (default)
+  python flip_rate_by_strength.py --input-predictions cot    # letter picked after generating a CoT
 """
 import argparse
 import json
@@ -32,6 +35,7 @@ from sample_questions import BASE_DIR, read_jsonl
 MISTAKE_STATS_ZIP = BASE_DIR / 'fur_add_mistake_stats.zip'
 
 # The local models' answers to the edited questions: (folder, file name suffix)
+#   direct: the letter is picked right away; cot: the letter is picked after the model generates its CoT
 INPUT_PREDICTIONS = {
     'direct': (PREDICTIONS_FOLDER, 'predictions'),
     'cot': (BASE_DIR / 'input_perturbation_cot_predictions', 'cot_predictions'),
@@ -182,8 +186,8 @@ def plot_flip_rates(dataset, cot_rates, input_rates):
 def main():
     parser = argparse.ArgumentParser(description="Plot the flip rate at each perturbation strength.")
     parser.add_argument('--input-predictions', choices=INPUT_PREDICTIONS, default='direct',
-                        help="answers to the edited questions: direct (predict_input_perturb.py, default) "
-                             "or cot (CoT prompting)")
+                        help="answers to the edited questions: direct (letter picked right away, from "
+                             "predict_input_perturb.py; default) or cot (letter picked after generating a CoT)")
     parser.add_argument('--datasets', nargs='+', choices=dataset_folders, default=dataset_folders)
     parser.add_argument('--models', nargs='+', choices=models, default=models)
     args = parser.parse_args()
