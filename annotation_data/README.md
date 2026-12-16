@@ -10,7 +10,7 @@ enhance-self-consistency-check/
 ├── openbook/
 ├── sports/
 ├── sqa/
-└── get_files.py
+└── create_annotation_files.py
 ```
 
 # How to rebuild the annotation files
