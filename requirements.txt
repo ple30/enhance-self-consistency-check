@@ -1,0 +1,11 @@
+# Python 3.8 or newer. Install with: pip install -r requirements.txt
+# Covers building the annotation files, the Gemini ratings, kappa and correlation, and the plots.
+# The local models and cosine distance also need requirements-gpu.txt.
+openpyxl>=3.1      # annotation xlsx files (rich text in highlight_changes.py)
+pandas
+openai>=1.0        # gpt-4o-mini, including the Batch API
+google-genai       # Gemini judge
+scikit-learn
+scipy
+matplotlib
+numpy

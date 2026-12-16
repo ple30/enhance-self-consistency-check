@@ -1,0 +1,7 @@
+# Only for predict_input_perturb.py (local models, best on a GPU) and add_cosine_distance.py.
+# Install with: pip install -r requirements-gpu.txt
+# torch is large and its build depends on your GPU; see https://pytorch.org/get-started/locally/
+-r requirements.txt
+torch
+transformers
+sentence-transformers
