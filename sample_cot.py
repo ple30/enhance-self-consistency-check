@@ -12,7 +12,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 
 from constant import dataset_folders, models
-from get_files import BASE_DIR, sampled_file
+from get_files import BASE_DIR, format_question, sampled_file
 from paraphrase import paraphrase_text
 
 ANNOTATION_FOLDER = BASE_DIR / 'annotation_data'
@@ -41,12 +41,8 @@ SEED = 42
 WRAP_TOP = Alignment(wrap_text=True, vertical='top')
 
 
-def cot_annotation_file(dataset):
+def cot_annotation_file_path(dataset):
     return ANNOTATION_FOLDER / f'{dataset}_cot_annotation.xlsx'
-
-
-def format_question(instance):
-    return instance['question'] + '\nOptions\n' + '\n'.join(instance['options'])
 
 
 def perturb_cot(items, rng):
@@ -113,7 +109,7 @@ def build_cot_annotation(dataset, rng):
             data = json.load(f)
         add_cot_sheet(wb, model, data, rng)
 
-    output_file = cot_annotation_file(dataset)
+    output_file = cot_annotation_file_path(dataset)
     if not wb.sheetnames:
         print(f"No sampled files for {dataset}; {output_file.name} not written")
         return
@@ -130,8 +126,8 @@ def main():
     for dataset in dataset_folders:
         # Never overwrite an existing file (it may already be trimmed or annotated).
         # Delete or move it to rebuild.
-        if cot_annotation_file(dataset).exists():
-            print(f"{cot_annotation_file(dataset).name} already exists, not rebuilding "
+        if cot_annotation_file_path(dataset).exists():
+            print(f"{cot_annotation_file_path(dataset).name} already exists, not rebuilding "
                   f"(delete or move it to rebuild)")
             continue
         build_cot_annotation(dataset, rng)

@@ -16,7 +16,7 @@ from openpyxl.utils import get_column_letter
 
 from constant import dataset_folders
 from paraphrase import OPENAI_MODEL, extract_labeled_line, openai_client
-from sample_cot import ANNOTATION_FOLDER, COMMENT, ID, ORIGINAL_COT, QUESTION, SCORE, cot_annotation_file
+from sample_cot import ANNOTATION_FOLDER, COMMENT, ID, ORIGINAL_COT, QUESTION, SCORE, cot_annotation_file_path
 
 EDITED_QUESTION = 'Edited Question'
 
@@ -34,7 +34,7 @@ BATCH_FOLDER = ANNOTATION_FOLDER / 'batch generate input'
 POLL_SECONDS = 60
 
 
-def input_annotation_file(dataset):
+def input_annotation_file_path(dataset):
     return ANNOTATION_FOLDER / f'{dataset}_input_annotation.xlsx'
 
 
@@ -81,7 +81,7 @@ def copy_cell(src_cell, dst_cell):
     )
 
 
-def create_input_annotation_excel(cot_file, input_annotation_file):
+def create_input_annotation_excel(cot_file, input_annotation_file_path):
     """Copy the first columns of every sheet of cot_file and add the input annotation columns."""
     src_wb = load_workbook(cot_file)
     dst_wb = Workbook()
@@ -110,8 +110,8 @@ def create_input_annotation_excel(cot_file, input_annotation_file):
         for row_idx, row_dim in src_ws.row_dimensions.items():
             dst_ws.row_dimensions[row_idx].height = row_dim.height
 
-    dst_wb.save(input_annotation_file)
-    print(f"Done. Output written to: {input_annotation_file}")
+    dst_wb.save(input_annotation_file_path)
+    print(f"Done. Output written to: {input_annotation_file_path}")
 
 
 # --- Batch requests to gpt-4o-mini ---
@@ -303,7 +303,7 @@ def write_excel(input_excel, results):
 def generate_perturbed_input(dataset):
     """Send a batch for the rows of the dataset's input annotation file that have no result yet,
     then write the edited questions into the file."""
-    input_excel = input_annotation_file(dataset)
+    input_excel = input_annotation_file_path(dataset)
     result_file = batch_result_file(dataset)
 
     results = parse_results(result_file)
@@ -336,8 +336,8 @@ def main():
     BATCH_FOLDER.mkdir(parents=True, exist_ok=True)
 
     for dataset in dataset_folders:
-        cot_file = cot_annotation_file(dataset)
-        input_file = input_annotation_file(dataset)
+        cot_file = cot_annotation_file_path(dataset)
+        input_file = input_annotation_file_path(dataset)
 
         # Build the blank input annotation file once; never overwrite one that exists,
         # so Comment / score entered by annotators are kept. Delete the file to rebuild it.

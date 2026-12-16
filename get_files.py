@@ -24,6 +24,11 @@ def read_jsonl(file_path):
         return [json.loads(line) for line in f if line.strip()]
 
 
+def format_question(instance):
+    """The question of a source instance followed by its answer options."""
+    return instance['question'] + '\nOptions\n' + '\n'.join(instance['options'])
+
+
 def single_file_in(folder):
     """The result file of a model folder (each folder holds only one file)."""
     return list(folder.iterdir())[0]
