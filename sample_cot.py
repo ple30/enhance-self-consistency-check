@@ -12,7 +12,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 
 from constant import dataset_folders, models
-from get_files import BASE_DIR, sampled_file
+from get_files import BASE_DIR, format_question, sampled_file
 from paraphrase import paraphrase_text
 
 ANNOTATION_FOLDER = BASE_DIR / 'annotation_data'
@@ -43,10 +43,6 @@ WRAP_TOP = Alignment(wrap_text=True, vertical='top')
 
 def cot_annotation_file(dataset):
     return ANNOTATION_FOLDER / f'{dataset}_cot_annotation.xlsx'
-
-
-def format_question(instance):
-    return instance['question'] + '\nOptions\n' + '\n'.join(instance['options'])
 
 
 def perturb_cot(items, rng):
