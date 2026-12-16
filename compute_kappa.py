@@ -4,79 +4,68 @@ from sklearn.metrics import cohen_kappa_score
 
 annotation_folder = Path(__file__).parent / 'annotation_data'
 
-def is_valid_score(series):
-    """Check if all values in a series are numbers between 0 and 3."""
-    try:
-        numeric = pd.to_numeric(series, errors='coerce')
-        return numeric.dropna().between(0, 3).all() and numeric.notna().any()
-    except Exception:
-        return False
+# Subsets of rows, selected by the human 'score' column only
+SUBSETS = {
+    'All':       lambda d: d,
+    'score=0|3': lambda d: d[d['score'].isin([0, 3])],
+    'score=1|2': lambda d: d[d['score'].isin([1, 2])],
+}
 
-def compute_kappa_for_suffix(folder, suffix, annotator_col='gemini'):
+def load_scores(folder, suffix, annotator_col):
+    """
+    Read every sheet of every file in `folder` whose name ends in `suffix`.
 
+    Returns a DataFrame with columns file, sheet, score, annotator. Only rows where both
+    values are numbers between 0 and 3 are kept, as whole numbers. Sheets without both
+    columns are skipped.
+    """
     # Headers are lowercased and stripped below, so normalize the argument the same way
     annotator_col = annotator_col.strip().lower()
-    score_col = 'score'
-
-    print(f"\n=== Files ending in '{suffix}' (score vs '{annotator_col}') ===")
-
-    folder_s1, folder_s2 = [], []
-    folder_s1_low, folder_s2_low = [], []   # rows where score col is 0 or 3
-    folder_s1_mid, folder_s2_mid = [], []   # rows where score col is 1 or 2
+    parts = []
 
     for filepath in sorted(folder.glob(f'*{suffix}')):
         if filepath.name.startswith('~$'):  # Excel lock file for a workbook that is open
             continue
         print(f"Opening: {filepath}")
-        xl = pd.ExcelFile(filepath)
 
-        for sheet_name in xl.sheet_names:
-            df = xl.parse(sheet_name)
+        for sheet_name, df in pd.read_excel(filepath, sheet_name=None).items():
             df.columns = df.columns.str.strip().str.lower()
 
-            if score_col not in df.columns or annotator_col not in df.columns:
+            if 'score' not in df.columns or annotator_col not in df.columns:
                 print(f"  [{filepath.name}] Sheet '{sheet_name}': Skipped (missing required columns)")
                 continue
 
-            scores1 = pd.to_numeric(df[score_col], errors='coerce')
-            scores2 = pd.to_numeric(df[annotator_col], errors='coerce')
+            parts.append(pd.DataFrame({
+                'file': filepath.name,
+                'sheet': sheet_name,
+                'score': pd.to_numeric(df['score'], errors='coerce'),
+                'annotator': pd.to_numeric(df[annotator_col], errors='coerce'),
+            }))
 
-            base_mask = (
-                scores1.notna() & scores2.notna() &
-                scores1.between(0, 3) & scores2.between(0, 3)
-            )
+    if not parts:
+        return pd.DataFrame(columns=['file', 'sheet', 'score', 'annotator'])
 
-            folder_s1.extend(scores1[base_mask].astype(int).tolist())
-            folder_s2.extend(scores2[base_mask].astype(int).tolist())
+    data = pd.concat(parts, ignore_index=True)
+    data = data.dropna(subset=['score', 'annotator'])
+    # Kappa needs both raters on the 0-3 scale, as whole numbers
+    data = data[data['score'].between(0, 3) & data['annotator'].between(0, 3)]
+    return data.astype({'score': int, 'annotator': int}).reset_index(drop=True)
 
-            # Filter by score_col only
-            low_mask = base_mask & scores1.isin([0, 3])
-            folder_s1_low.extend(scores1[low_mask].astype(int).tolist())
-            folder_s2_low.extend(scores2[low_mask].astype(int).tolist())
-
-            mid_mask = base_mask & scores1.isin([1, 2])
-            folder_s1_mid.extend(scores1[mid_mask].astype(int).tolist())
-            folder_s2_mid.extend(scores2[mid_mask].astype(int).tolist())
-
-    if len(folder_s1) < 2:
-        print(f"  Skipped (not enough valid rows across all files)")
+def report_kappa(data):
+    """Print linear weighted kappa between 'score' and 'annotator' for each subset in SUBSETS."""
+    if len(data) < 2:
+        print("  Skipped (not enough valid rows across all files)")
         return
-
-    kappa = cohen_kappa_score(folder_s1, folder_s2, weights='linear', labels=[0, 1, 2, 3])
-    print(f"  [All]     Linear Weighted Kappa = {kappa:.4f}  (n={len(folder_s1)})")
-
-    if len(folder_s1_low) >= 2:
-        kappa_low = cohen_kappa_score(folder_s1_low, folder_s2_low, weights='linear', labels=[0, 1, 2, 3])
-        print(f"  [score=0|3]  Linear Weighted Kappa = {kappa_low:.4f}  (n={len(folder_s1_low)})")
-    else:
-        print(f"  [score=0|3]  Skipped (not enough valid rows)")
-
-    if len(folder_s1_mid) >= 2:
-        kappa_mid = cohen_kappa_score(folder_s1_mid, folder_s2_mid, weights='linear', labels=[0, 1, 2, 3])
-        print(f"  [score=1|2]  Linear Weighted Kappa = {kappa_mid:.4f}  (n={len(folder_s1_mid)})")
-    else:
-        print(f"  [score=1|2]  Skipped (not enough valid rows)")
+    for label, select in SUBSETS.items():
+        subset = select(data)
+        if len(subset) < 2:
+            print(f"  [{label}]  Skipped (not enough valid rows)")
+            continue
+        kappa = cohen_kappa_score(subset['score'], subset['annotator'], weights='linear', labels=[0, 1, 2, 3])
+        print(f"  [{label}]  Linear Weighted Kappa = {kappa:.4f}  (n={len(subset)})")
 
 
-compute_kappa_for_suffix(annotation_folder, 'input_annotation.xlsx', "gemini")
-compute_kappa_for_suffix(annotation_folder, 'cot_annotation.xlsx', "gemini")
+for suffix in ['input_annotation.xlsx', 'cot_annotation.xlsx']:
+    print(f"\n=== Files ending in '{suffix}' (score vs 'gemini') ===")
+    data = load_scores(annotation_folder, suffix, 'gemini')
+    report_kappa(data)

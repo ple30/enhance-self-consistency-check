@@ -2,98 +2,82 @@ from pathlib import Path
 import pandas as pd
 from scipy.stats import pearsonr, spearmanr
 import matplotlib.pyplot as plt
-import numpy as np
-
-def get_folder_scores(folder_path, suffix, machine_score='cosine distance'):
-
-    folder_s1, folder_s2 = [], []
-
-    # Iterate through all excel files in the folder
-    for filepath in sorted(folder_path.glob(suffix)):
-        try:
-            xl = pd.ExcelFile(filepath)
-        except Exception as e:
-            print(f"  Could not read {filepath.name}: {e}")
-            continue
-
-        for sheet_name in xl.sheet_names:
-            df = xl.parse(sheet_name)
-
-            # Normalize column names
-            df.columns = df.columns.str.strip().str.lower()
-
-            human_score = 'score'
-
-            if human_score not in df.columns or machine_score not in df.columns:
-                continue
-
-            # Convert to numeric, forcing errors to NaN
-            human_scores = pd.to_numeric(df[human_score], errors='coerce')
-            machine_scores = pd.to_numeric(df[machine_score], errors='coerce')
-
-            # --- MODIFICATION 1: Remove 0-1 filter for cosine distance ---
-            # Now only filtering for scores 0-3 and ensuring both are numbers
-            mask = (
-                human_scores.notna() & machine_scores.notna() &
-                human_scores.between(0, 3)
-            )
-            
-            folder_s1.extend(human_scores[mask].tolist())
-            folder_s2.extend(machine_scores[mask].tolist())
-
-    return folder_s1, folder_s2
-def compute_folder_correlation(folder_path, suffix, machine_score='cosine distance'):
-    folder_s1, folder_s2 = get_folder_scores(folder_path, suffix, machine_score)
-
-    # --- MODIFICATION 2: Compute correlation for ALL files combined ---
-    if len(folder_s1) < 2:
-        print(f"  Not enough valid rows in folder {folder_path.name}")
-        return
-
-    pearson_r, _ = pearsonr(folder_s1, folder_s2)
-    spearman_r, _ = spearmanr(folder_s1, folder_s2)
-
-    print(f"  Total Data Points (n): {len(folder_s1)}")
-    plt.figure(figsize=(8, 5))  
-    plt.scatter(folder_s1, folder_s2)
-    plt.xlabel('True Perturbation Strengths')
-    plt.ylabel('Change in Surprisals')
-    plt.title(f'Change in Surprisals vs True Perturbation Strengths for CoT perturbations')
-    plt.show()
-    return pearson_r, spearman_r
 
 annotation_folder = Path(__file__).parent / 'annotation_data'
-correlation_results = {}
-# Run for both folders
-for suffix in ['*input_annotation.xlsx', '*cot_annotation.xlsx']:
-    for score_method in ['surprisal']:
-        print(f"\n--- Correlation for {score_method} in {suffix} ---")
-        pearson_r, spearman_r = compute_folder_correlation(annotation_folder, suffix, machine_score=score_method)
-        
-        # Store results
-        if suffix not in correlation_results:
-            correlation_results[suffix] = {}
 
-        correlation_results[suffix][score_method] = {
-            'pearson': pearson_r,
-            'spearman': spearman_r
-        }
+# Subsets of rows, selected by the human 'score' column only
+SUBSETS = {
+    'All':       lambda d: d,
+    'score=0|3': lambda d: d[d['score'].isin([0, 3])],
+    'score=1|2': lambda d: d[d['score'].isin([1, 2])],
+}
 
-# --- NEW: Create Table and Save to Excel ---
-all_tables = []
+def load_scores(folder, suffix, metric_col):
+    """
+    Read every sheet of every file in `folder` whose name ends in `suffix`.
 
-for folder_name, methods in correlation_results.items():
-    # Convert nested dict to DataFrame
-    df_result = pd.DataFrame(methods).T # Transpose to get methods as rows
-    df_result.index.name = 'method'
-    df_result = df_result.reset_index()
-    df_result['folder'] = folder_name
-    all_tables.append(df_result)
+    Returns a DataFrame with columns file, sheet, score, metric. Only rows where both
+    values are numbers and score is 0-3 are kept. Sheets without both columns are skipped.
+    """
+    # Headers are lowercased and stripped below, so normalize the argument the same way
+    metric_col = metric_col.strip().lower()
+    parts = []
 
-# Combine all folders into one large DataFrame
-final_df = pd.concat(all_tables)
+    for filepath in sorted(folder.glob(f'*{suffix}')):
+        if filepath.name.startswith('~$'):  # Excel lock file for a workbook that is open
+            continue
+        print(f"Opening: {filepath}")
 
-# Save to CSV
-output_file = Path(__file__).parent / 'correlation_results(1).csv'
-final_df.to_csv(output_file, index=False)
-print(f"\nResults saved to {output_file}")
+        for sheet_name, df in pd.read_excel(filepath, sheet_name=None).items():
+            df.columns = df.columns.str.strip().str.lower()
+
+            if 'score' not in df.columns or metric_col not in df.columns:
+                print(f"  [{filepath.name}] Sheet '{sheet_name}': Skipped (missing required columns)")
+                continue
+
+            parts.append(pd.DataFrame({
+                'file': filepath.name,
+                'sheet': sheet_name,
+                'score': pd.to_numeric(df['score'], errors='coerce'),
+                'metric': pd.to_numeric(df[metric_col], errors='coerce'),
+            }))
+
+    if not parts:
+        return pd.DataFrame(columns=['file', 'sheet', 'score', 'metric'])
+
+    data = pd.concat(parts, ignore_index=True)
+    data = data.dropna(subset=['score', 'metric'])
+    # The metric is continuous, so only the human score is limited to 0-3
+    return data[data['score'].between(0, 3)].reset_index(drop=True)
+
+def report_correlation(data):
+    """Print Pearson and Spearman correlation between 'score' and 'metric' for each subset in SUBSETS."""
+    if len(data) < 2:
+        print("  Skipped (not enough valid rows across all files)")
+        return
+    for label, select in SUBSETS.items():
+        subset = select(data)
+        if len(subset) < 2:
+            print(f"  [{label}]  Skipped (not enough valid rows)")
+            continue
+        pearson_r, _ = pearsonr(subset['score'], subset['metric'])
+        spearman_r, _ = spearmanr(subset['score'], subset['metric'])
+        print(f"  [{label}]  Pearson r = {pearson_r:.4f}  Spearman rho = {spearman_r:.4f}  (n={len(subset)})")
+
+def plot_surprisal(data, suffix):
+    """Scatter plot of change in surprisal against the human-annotated perturbation strength."""
+    perturbation_type = 'CoT' if suffix.startswith('cot') else 'input'
+    plt.figure(figsize=(8, 5))
+    plt.scatter(data['score'], data['metric'])
+    plt.xlabel('True Perturbation Strength')
+    plt.ylabel('Change in Surprisal')
+    plt.title(f'Change in Surprisal vs True Perturbation Strength for {perturbation_type} perturbations')
+    plt.show()
+
+
+for suffix in ['input_annotation.xlsx', 'cot_annotation.xlsx']:
+    print(f"\n=== Files ending in '{suffix}' (score vs 'surprisal') ===")
+    data = load_scores(annotation_folder, suffix, 'surprisal')
+    report_correlation(data)
+    if len(data) >= 2:
+        plot_surprisal(data, suffix)
