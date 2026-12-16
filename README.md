@@ -5,17 +5,13 @@ Explanations using Perturbation Strength. [Preprint](https://doi.org/10.48550/ar
 
 **Note**: This repository is a work in progress. Some code is not yet available and the repository structure is still being organised. Further updates will be made to improve code quality and completeness. Please refer to the paper cited above for the complete report. 
 
-### Evaluation of perturbation strength measures on human-annotated data
+### 1. Evaluation of perturbation strength measures on human-annotated data
 - The human-annotated data can be found in [annotation_data](annotation_data/). See [annotation_data/README.md](annotation_data/README.md) for its source and how to rebuild the annotation files.
 - Perturbation Strength Rating Guide for Human annotators: [Perturbation Strength Rating Guide.docx](Perturbation%20Strength%20Rating%20Guide.docx).
-
+- Run these from the root of the repository:
 #### How to evaluate the strength measures
 
 The annotation files already hold the human scores and the score of each measure (see the columns in [annotation_data/README.md](annotation_data/README.md#human-annotated-data)). Run these from the root of the repository:
-
-```bash
-pip install pandas openpyxl scikit-learn scipy matplotlib
-```
 
 **Agreement with the human score** (linear weighted Cohen's kappa), for measures on the same 0-3 scale:
 
@@ -24,9 +20,8 @@ python compute_kappa.py                                # human score vs gemini
 ```
 
 ```bash
-python compute_kappa.py --rater "annotator 2 score"    # agreement between the two annotators (CoT files only)
+python compute_kappa.py --rater "annotator 2 score"    # inter-annotator agreement between the two annotators
 ```
-
 **Correlation with the human score** (Pearson and Spearman), for any numeric measure:
 
 ```bash
