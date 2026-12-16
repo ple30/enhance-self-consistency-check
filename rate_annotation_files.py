@@ -12,13 +12,13 @@ import argparse
 from openpyxl import load_workbook
 
 from constant import dataset_folders
-from generate_input import EDITED_QUESTION, input_annotation_file
+from generate_input import EDITED_QUESTION, input_annotation_file_path
 from perturbation_strength import COT, INPUT, PERTURBATION_KINDS, rate_perturbation
 from sample_cot import EDITED_COT, ORIGINAL_COT, QUESTION, SCORE, cot_annotation_file_path
 
 GEMINI = 'gemini'
 
-ANNOTATION_FILE = {COT: cot_annotation_file_path, INPUT: input_annotation_file}
+ANNOTATION_FILE = {COT: cot_annotation_file_path, INPUT: input_annotation_file_path}
 EDITED_COLUMN = {COT: EDITED_COT, INPUT: EDITED_QUESTION}
 
 
