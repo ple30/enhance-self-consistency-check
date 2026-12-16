@@ -97,4 +97,6 @@ Output: `input_perturbation_predictions/<dataset>_<model>_predictions.jsonl`. Th
 python flip_rate_by_strength.py
 ```
 
-Output: one figure per dataset, `<Dataset>_flip_rates.pdf`, with a panel per model, and the flip of each edited question in `input_perturbation_predictions/flip_results/`. `--input-predictions cot` uses answers given after the model generates its CoT for the edited question instead, from `input_perturbation_cot_predictions/`; the script that makes those is not in this repository.
+Output: one figure per dataset, `<Dataset>_flip_rates.pdf`, with a panel per model comparing the CoT and input flip rates. 
+
+The flip rates of input annotations either use answers from direct prompting or answers given after the model generates its CoT for the perturbed question. The script that makes those is not in this repository.
