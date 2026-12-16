@@ -99,4 +99,4 @@ python flip_rate_by_strength.py
 
 Output: one figure per dataset, `<Dataset>_flip_rates.pdf`, with a panel per model comparing the CoT and input flip rates. 
 
-The flip rates of input annotations either use answers from direct prompting or answers given after the model generates its CoT for the perturbed question. The script that makes those is not in this repository.
+The flip rates of input annotations either use answers from direct prompting or answers given after the model generates its CoT for the perturbed question.
