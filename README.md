@@ -9,10 +9,6 @@ Explanations using Perturbation Strength. [Preprint](https://doi.org/10.48550/ar
 - The human-annotated data can be found in [annotation_data](annotation_data/). See [annotation_data/README.md](annotation_data/README.md) for its source and how to rebuild the annotation files.
 - Perturbation Strength Rating Guide for Human annotators: [Perturbation Strength Rating Guide.docx](Perturbation%20Strength%20Rating%20Guide.docx).
 - Run these from the root of the repository:
-#### How to evaluate the strength measures
-
-The annotation files already hold the human scores and the score of each measure (see the columns in [annotation_data/README.md](annotation_data/README.md#human-annotated-data)). Run these from the root of the repository:
-
 **Agreement with the human score** (linear weighted Cohen's kappa), for measures on the same 0-3 scale:
 
 ```bash
