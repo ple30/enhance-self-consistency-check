@@ -30,7 +30,7 @@ python compute_correlation.py --metric "cosine distance" --no-plot
 ```
 
 ```bash
-python compute_correlation.py --metric surprisal           # human score vs change in surprisal, with a scatter plot
+python compute_correlation.py --metric surprisal     # human score vs change in surprisal, with a scatter plot
 ```
 
 Both scripts report the evaluation of strength measures on the input and CoT perturbations separately. The shared code is in [evaluate_strength_measures.py](evaluate_strength_measures.py).
