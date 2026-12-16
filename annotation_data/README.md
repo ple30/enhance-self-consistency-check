@@ -28,7 +28,7 @@ This runs the steps in order:
 3. `generate_input.py`: builds `<dataset>_input_annotation.xlsx` with gpt-4o-mini edited questions (OpenAI Batch API, can take up to 24 hours)
 4. `highlight_changes.py`: bolds the differences between the original and perturbed text
 
-Steps 1–3 reuse what they already built (sampled ids, annotation files, batch results), and step 4 gives the same result when run again, so the command can be re-run to resume. Use `--from <step>` to start at a step or `--only <step>` to run one (steps: `sample`, `cot`, `input`, `highlight`). Delete a file to rebuild it.
+Use `--from <step>` to start at a step or `--only <step>` to run one (steps: `sample`, `cot`, `input`, `highlight`). Delete a file to rebuild it.
 
 # Human-annotated data
 Files follow the pattern `<dataset>_<cot|input>_annotation.xlsx`.
