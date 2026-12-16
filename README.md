@@ -97,6 +97,6 @@ Output: `input_perturbation_predictions/<dataset>_<model>_predictions.jsonl`. Th
 python flip_rate_by_strength.py
 ```
 
-Output: one figure per dataset, `<Dataset>_flip_rates.pdf`, with a panel per model comparing the CoT and input flip rates. 
+Output: one figure per dataset, `<Dataset>_flip_rates.pdf`, comparing the CoT and input flip rates. 
 
 The flip rates of input annotations either use answers from direct prompting or answers given after the model generates its CoT for the perturbed question.
