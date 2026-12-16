@@ -2,6 +2,8 @@ import zipfile
 import json
 from pathlib import Path
 
+from constants import dataset_titles
+
 base_dir = Path(__file__).parent
 
 from collections import defaultdict
@@ -196,13 +198,6 @@ for pred_dir, filename_suffix in [(cot_pred_dir, "cot_predictions"), (direct_pre
             get_flip_result(dataset, model, prediction_file, output_path)
 
 
-title_for_dataset = {
-    'arc-challenge': 'ARC-Challenge',
-    'openbook': 'OpenBookQA',
-    'sports': 'Sports',
-    'sqa': 'StrategyQA',
-}
-
 for dataset in datasets:
     cot_percentage = {'LLaMA-3-3B': [], 'Mistral-2': [], 'Phi-3': [], 'LLaMA-3': []}
     input_cot_percentage = {'LLaMA-3-3B': [], 'Mistral-2': [], 'Phi-3': [], 'LLaMA-3': []}
@@ -218,7 +213,7 @@ for dataset in datasets:
         for rating in sorted(input_direct_result):
             input_direct_percentage[model].append(input_direct_result[rating]["percentage"])
 
-    plot_flip_rates(cot_percentage, input_cot_percentage, input_direct_percentage, dataset_title=title_for_dataset[dataset])
+    plot_flip_rates(cot_percentage, input_cot_percentage, input_direct_percentage, dataset_title=dataset_titles[dataset])
 
 '''print("GAP COT")
 print(gap_cot)
