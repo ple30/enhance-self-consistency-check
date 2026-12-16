@@ -56,13 +56,23 @@ def sample_ids_from_file(file_path, num_samples=NUM_SAMPLES):
 
 
 def write_sampled_ids(dataset):
-    """Sample ids from the first model folder of the dataset and save them to sampled_ids.json."""
+    """Sample ids from the first model folder of the dataset and save them to sampled_ids.json.
+
+    An existing sampled_ids.json is reused, so the samples keep matching the annotation files
+    built from them. Delete it to sample again.
+    """
+    ids_file = sampled_ids_file(dataset)
+    if ids_file.exists():
+        print(f"{ids_file} already exists, reusing it (delete it to sample again)")
+        with open(ids_file, 'r') as f:
+            return json.load(f)
+
     dataset_path = BASE_DIR / dataset
     first_model_folder = next(f for f in dataset_path.iterdir() if f.is_dir())
 
     sampled_ids = sample_ids_from_file(single_file_in(first_model_folder))
 
-    with open(sampled_ids_file(dataset), 'w') as f:
+    with open(ids_file, 'w') as f:
         json.dump(sampled_ids, f, indent=2)
     return sampled_ids
 
