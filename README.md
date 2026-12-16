@@ -36,6 +36,6 @@ python compute_correlation.py --metric surprisal --no-plot
 Both scripts report the evaluation of strength measures on the input and CoT perturbations separately. The shared code is in [evaluate_strength_measures.py](evaluate_strength_measures.py).
 
 **Recomputing a measure** (optional; both scripts write into the annotation files):
-- `gemini`: `python rate_annotation_files.py`, with `GEMINI_API_KEY` set. Only rows without a rating are rated; add `--overwrite` to rate every row again.
+- For LLM judge `gemini`: run `python rate_annotation_files.py`, with `GEMINI_API_KEY` set. Only rows without a rating are rated; add `--overwrite` to rate every row again.
 - `cosine distance`: `python cosine_distance.py` (needs `sentence-transformers`). It recomputes the column for every annotation file.
 
