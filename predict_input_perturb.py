@@ -1,8 +1,9 @@
 """Give each edited question from generate_input_perturb.py to its local model and record the answer.
 
 The model answers the edited question directly (no CoT); the predicted option is read from the
-probabilities of the answer letters at the first generated token. Results are written to
-input_perturbation_predictions/<dataset>_<model>_predictions.jsonl: each input record plus
+probabilities of the answer letters at the first generated token. 
+
+Output: Results are written to input_perturbation_predictions/<dataset>_<model>_predictions.jsonl: each input record plus
 "mistake_prediction" (index of the predicted option) and "mistake_probs" ({letter: probability}).
 Questions without an edited question are left out.
 
