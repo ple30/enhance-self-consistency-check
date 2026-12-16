@@ -82,3 +82,19 @@ python plot_strength_percentages.py --kind input    # edited questions -> input_
 ```
 
 Ratings files that don't exist yet are skipped, and ratings of `null` (the reply had no rating) are left out of the percentages.
+
+**Flip rate at each strength.** How often a perturbation changes the model's answer, compared between CoT and input perturbations (needs `pip install matplotlib numpy`). Besides the ratings and the predictions from `predict_input_perturb.py`, this needs `fur_add_mistake_stats.zip` at the root of the repository: the minimal-mistake results for the existing CoT perturbations. This file is not public; it is available on request. It gives whether each CoT perturbation flipped the answer and each question's original prediction, which the answers to the edited questions are compared with.
+
+First, give each edited question to its local model, which picks the answer letter (needs `pip install torch transformers` and a GPU):
+
+```bash
+python predict_input_perturb.py
+```
+
+Output: `input_perturbation_predictions/<dataset>_<model>_predictions.jsonl`. Then compute the flip rates and plot them:
+
+```bash
+python flip_rate_by_strength.py
+```
+
+Output: one figure per dataset, `<Dataset>_flip_rates.pdf`, with a panel per model, and the flip of each edited question in `input_perturbation_predictions/flip_results/`. `--input-predictions cot` uses answers given after the model generates its CoT for the edited question instead, from `input_perturbation_cot_predictions/`; the script that makes those is not in this repository.

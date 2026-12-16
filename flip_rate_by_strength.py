@@ -1,5 +1,10 @@
 """Flip rate at each perturbation strength: how often a perturbation changes the model's answer.
 
+Needs fur_add_mistake_stats.zip at the root of the repository: the minimal-mistake results for the
+existing CoT perturbations. It is not public (available from the authors on request). It gives
+'mistake_flipped' for each perturbed CoT step and each question's original 'cot_prediction'; it has
+no flip information for the generated input perturbations, which are computed here.
+
 - CoT perturbations: 'mistake_flipped' of every perturbed step in the minimal-mistake results
   (fur_add_mistake_stats.zip), grouped by the ratings from rate_cot_perturbations.py.
 - Input perturbations: the model's answer to the edited question is compared with its original
