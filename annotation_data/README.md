@@ -10,8 +10,25 @@ enhance-self-consistency-check/
 ├── openbook/
 ├── sports/
 ├── sqa/
-└── get_files.py
+└── create_annotation_files.py
 ```
+
+# How to rebuild the annotation files
+
+With the 4 folders in place and `OPENAI_API_KEY` set, run from the root of the repository:
+
+```bash
+python create_annotation_files.py
+```
+
+This runs the steps in order:
+
+1. `get_files.py`: samples 20 questions per model for each dataset
+2. `sample_cot.py`: builds `<dataset>_cot_annotation.xlsx` with the original and perturbed CoTs
+3. `generate_input.py`: builds `<dataset>_input_annotation.xlsx` with gpt-4o-mini edited questions (OpenAI Batch API, can take up to 24 hours)
+4. `highlight_changes.py`: bolds the differences between the original and perturbed text
+
+Use `--from <step>` to start at a step or `--only <step>` to run one (steps: `sample`, `cot`, `input`, `highlight`). Delete a file to rebuild it.
 
 # Human-annotated data
 Files follow the pattern `<dataset>_<cot|input>_annotation.xlsx`.
