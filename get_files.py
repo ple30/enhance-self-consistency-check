@@ -11,16 +11,12 @@ import json
 import random
 from pathlib import Path
 
-from constant import dataset_folders
+from constant import dataset_folders, models
 
 BASE_DIR = Path(__file__).parent
 
 SEED = 42
 NUM_SAMPLES = 80
-
-# Order matters: the sampled ids are split into consecutive blocks in this order,
-# and it is also the order of the sheets in the annotation files.
-ANNOTATION_MODELS = ['LLaMA-3-3B', 'LLaMA-3', 'Mistral-2', 'Phi-3']
 
 
 def read_jsonl(file_path):
@@ -42,7 +38,7 @@ def sampled_file(dataset, model):
 
 
 def sample_ids_from_file(file_path, num_samples=NUM_SAMPLES):
-    """Sample num_samples question ids from file_path and split them evenly across ANNOTATION_MODELS."""
+    """Sample num_samples question ids from file_path and split them evenly across the models."""
     random.seed(SEED)
     unique_ids = {instance['id'] for instance in read_jsonl(file_path)}
 
@@ -52,10 +48,10 @@ def sample_ids_from_file(file_path, num_samples=NUM_SAMPLES):
     sampled_ids = random.sample(list(unique_ids), num_samples)
     random.shuffle(sampled_ids)
 
-    per_model = num_samples // len(ANNOTATION_MODELS)
+    per_model = num_samples // len(models)
     return {
         model: sampled_ids[i * per_model:(i + 1) * per_model]
-        for i, model in enumerate(ANNOTATION_MODELS)
+        for i, model in enumerate(models)
     }
 
 

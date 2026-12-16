@@ -11,7 +11,8 @@ from collections import defaultdict
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 
-from get_files import ANNOTATION_MODELS, BASE_DIR, sampled_file
+from constant import dataset_folders, models
+from get_files import BASE_DIR, sampled_file
 from paraphrase import paraphrase_text
 
 ANNOTATION_FOLDER = BASE_DIR / 'annotation_data'
@@ -35,10 +36,7 @@ COT_COLUMNS = [  # (header, width)
 
 PARAPHRASE_COMMENT = "Paraphrased all steps"
 
-# All datasets draw from one random generator seeded once, so this order decides which perturbation
-# each question gets. Keep it (and SEED) to reproduce the released files.
 SEED = 42
-DATASETS = ['arc-challenge', 'sports', 'openbook', 'sqa']
 
 WRAP_TOP = Alignment(wrap_text=True, vertical='top')
 
@@ -106,7 +104,7 @@ def build_cot_annotation(dataset, rng):
     wb = Workbook()
     wb.remove(wb.active)  # remove the default empty sheet
 
-    for model in ANNOTATION_MODELS:
+    for model in models:
         file_path = sampled_file(dataset, model)
         if not file_path.exists():
             print(f"File not found: {file_path}")
@@ -129,7 +127,7 @@ def main():
     rng = random.Random(SEED)
     ANNOTATION_FOLDER.mkdir(exist_ok=True)
 
-    for dataset in DATASETS:
+    for dataset in dataset_folders:
         # Never overwrite an existing file (it may already be trimmed or annotated).
         # Delete or move it to rebuild.
         if cot_annotation_file(dataset).exists():
