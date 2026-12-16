@@ -22,7 +22,7 @@ python compute_kappa.py --rater "annotator 2 score"    # inter-annotator agreeme
 **Correlation with the human score** (Pearson and Spearman), for any numeric measure:
 
 ```bash
-python compute_correlation.py                          # human score vs gemini, with a scatter plot
+python compute_correlation.py --no-plot                          # human score vs gemini
 ```
 
 ```bash
@@ -30,7 +30,7 @@ python compute_correlation.py --metric "cosine distance" --no-plot
 ```
 
 ```bash
-python compute_correlation.py --metric surprisal --no-plot
+python compute_correlation.py --metric surprisal                 # human score vs change in surprisal, with a scatter plot
 ```
 
 Both scripts report the evaluation of strength measures on the input and CoT perturbations separately. The shared code is in [evaluate_strength_measures.py](evaluate_strength_measures.py).
