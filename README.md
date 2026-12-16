@@ -9,7 +9,7 @@ Explanations using Perturbation Strength. [Preprint](https://doi.org/10.48550/ar
 - The human-annotated data can be found in [annotation_data](annotation_data/). See [annotation_data/README.md](annotation_data/README.md) for its source and how to rebuild the annotation files.
 - Perturbation Strength Rating Guide for Human annotators: [Perturbation Strength Rating Guide.docx](Perturbation%20Strength%20Rating%20Guide.docx).
 - Run these from the root of the repository:
-- 
+
 **Agreement with the human score** (linear weighted Cohen's kappa), for measures on the same 0-3 scale:
 
 ```bash
@@ -33,7 +33,7 @@ python compute_correlation.py --metric "cosine distance" --no-plot
 python compute_correlation.py --metric surprisal --no-plot
 ```
 
-Each script reports the input and CoT perturbations separately (`--kinds input` or `--kinds cot` for one), on all rows and on the rows with a human score of 0 or 3 and of 1 or 2. Only rows with a human score from 0 to 3 are used. The shared code is in [evaluate_strength_measures.py](evaluate_strength_measures.py).
+Both scripts report the evaluation of strength measures on the input and CoT perturbations separately. The shared code is in [evaluate_strength_measures.py](evaluate_strength_measures.py).
 
 **Recomputing a measure** (optional; both scripts write into the annotation files):
 - `gemini`: `python rate_annotation_files.py`, with `GEMINI_API_KEY` set. Only rows without a rating are rated; add `--overwrite` to rate every row again.
