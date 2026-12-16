@@ -69,7 +69,7 @@ Output: `perturbation_strength_result/input_perturbation/<dataset>_<model>_ratin
 
 All three scripts run every dataset and model by default; use `--datasets` and `--models` to choose, for example `python rate_input_perturbations.py --datasets sqa --models Phi-3`. They keep what is already done, so a stopped run can be started again:
 - the rating scripts skip perturbations already in the ratings file
-- `generate_input_perturb.py` asks again only for the questions that have no edited question yet (after 3 failed attempts, a question is saved with `edited_question: null`, and the rating script skips it)
+- `generate_input_perturb.py` asks again only for the questions that have no edited question yet
 
 **Plotting the strength distribution.** Once the ratings exist, plot the percentage of perturbations at each strength, with a panel per dataset and a bar per model (needs `pip install matplotlib`):
 
