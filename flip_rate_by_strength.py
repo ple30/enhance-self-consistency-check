@@ -9,7 +9,7 @@ no flip information for the generated input perturbations, which are computed he
   (fur_add_mistake_stats.zip), grouped by the ratings from rate_cot_perturbations.py.
 - Input perturbations: the model's answer to the edited question is compared with its original
   answer, and grouped by the ratings from rate_input_perturbations.py.
-  The answer comes from one of two sets of predictions (--input-predictions):
+  For input perturbations, the answer comes from one of two sets of predictions (--input-predictions):
     direct  the model picks the answer letter right away (predict_input_perturb.py)
     cot     the model first generates its CoT for the edited question, then picks the letter
             (input_perturbation_cot_predictions/; the script that makes these is not in this repository)
