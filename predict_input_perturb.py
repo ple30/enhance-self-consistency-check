@@ -4,6 +4,7 @@ The model answers the edited question directly (no CoT); the predicted option is
 probabilities of the answer letters at the first generated token. Results are written to
 input_perturbation_predictions/<dataset>_<model>_predictions.jsonl: each input record plus
 "mistake_prediction" (index of the predicted option) and "mistake_probs" ({letter: probability}).
+Questions without an edited question are left out.
 
 An existing prediction file is not rebuilt; delete it to predict again.
 
@@ -90,8 +91,12 @@ def predict_answer(llm, tokenizer, question, options):
 
 def predict_file(llm, tokenizer, input_file, output_file):
     """Add the model's prediction to every record of input_file and write them to output_file."""
+    skipped = []
     with open(output_file, 'w') as f:
         for instance in read_jsonl(input_file):
+            if not instance.get('edited_question'):
+                skipped.append(instance['id'])
+                continue
             try:
                 predicted_index, letter_probs = predict_answer(
                     llm, tokenizer, instance['edited_question'], instance['options']
@@ -102,6 +107,10 @@ def predict_file(llm, tokenizer, input_file, output_file):
                 # Written without a prediction
                 print(f"Error processing id {instance.get('id', 'unknown')}: {e}")
             f.write(json.dumps(instance) + '\n')
+
+    if skipped:
+        print(f"WARNING: {len(skipped)} question(s) have no edited question and were left out "
+              f"(run generate_input_perturb.py again to retry them): {skipped}")
 
 
 def main():

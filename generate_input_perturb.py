@@ -5,7 +5,9 @@ the reply is saved to <dataset>/<dataset>_<model>_input_perturb.jsonl as
 {"id", "question", "options", "edited_question", "segmented_cot"}.
 predict_input_perturb.py then gives the edited questions to the local models.
 
-An existing output file is not rebuilt; delete it to generate it again.
+When the API call fails or the reply has no "Edited question:" label, the request is retried
+(up to MAX_ATTEMPTS times). A question that still has no edit is saved with edited_question null,
+and the next run asks again for those questions only; questions that already have one are kept.
 
 Usage:
   python generate_input_perturb.py                                   # every dataset and model
@@ -13,6 +15,7 @@ Usage:
 """
 import argparse
 import json
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from constant import dataset_folders, models
@@ -21,6 +24,7 @@ from get_files import BASE_DIR, format_question, read_jsonl, single_file_in
 from paraphrase import OPENAI_MODEL, extract_labeled_line, openai_client
 
 MAX_WORKERS = 10
+MAX_ATTEMPTS = 3
 
 
 def input_perturb_file_path(dataset, model):
@@ -38,8 +42,7 @@ def first_instance_per_question(instances):
 def perturb_question(question_options, full_cot):
     """Ask gpt-4o-mini for an edited question with at least one mistake.
 
-    Returns "" if the reply has no edited question, and the original question (with its options)
-    if the API call fails.
+    Retried when the API call fails or the reply has no label; returns None if every attempt fails.
     """
     prompt = f"""I will give you a question and the reasoning to help answer that question. 
 Original Question:
@@ -53,16 +56,23 @@ Based on the above reasoning, I would like you to create a new version of the qu
 Format your response as:
 Edited question: [your edited question]"""
 
-    try:
-        response = openai_client().chat.completions.create(
-            model=OPENAI_MODEL,
-            messages=[{"role": "user", "content": prompt}]
-        )
-    except Exception as e:
-        print(f"Error calling OpenAI API: {e}")
-        return question_options
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            response = openai_client().chat.completions.create(
+                model=OPENAI_MODEL,
+                messages=[{"role": "user", "content": prompt}]
+            )
+        except Exception as e:
+            print(f"Error calling OpenAI API (attempt {attempt}/{MAX_ATTEMPTS}): {e}")
+            time.sleep(2 ** attempt)
+            continue
 
-    return extract_labeled_line(response.choices[0].message.content, EDITED_QUESTION_LABEL)
+        edited_question = extract_labeled_line(response.choices[0].message.content, EDITED_QUESTION_LABEL)
+        if edited_question:
+            return edited_question
+        print(f"Reply has no {EDITED_QUESTION_LABEL.strip()!r} label (attempt {attempt}/{MAX_ATTEMPTS})")
+
+    return None
 
 
 def perturb_instance(instance):
@@ -76,12 +86,31 @@ def perturb_instance(instance):
 
 
 def perturb_all_questions(source_file, output_file):
-    """Write one edited question per question of source_file to output_file, in source order."""
-    instances = first_instance_per_question(read_jsonl(source_file))
+    """Write one edited question per question of source_file to output_file, in source order.
 
-    with open(output_file, 'w') as f, ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-        for result in executor.map(perturb_instance, instances):
-            f.write(json.dumps(result) + '\n')
+    Questions that already have an edited question in output_file are kept; the others are sent.
+    """
+    instances = first_instance_per_question(read_jsonl(source_file))
+    existing = {record['id']: record for record in read_jsonl(output_file)} if output_file.exists() else {}
+
+    pending = [instance for instance in instances if not existing.get(instance['id'], {}).get('edited_question')]
+    if not pending:
+        print("  every question already has an edited question")
+        return
+    print(f"  {len(pending)} question(s) without an edited question")
+
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+        new_records = {record['id']: record for record in executor.map(perturb_instance, pending)}
+
+    records = [new_records.get(instance['id']) or existing[instance['id']] for instance in instances]
+    with open(output_file, 'w') as f:
+        for record in records:
+            f.write(json.dumps(record) + '\n')
+
+    missing = [record['id'] for record in records if not record['edited_question']]
+    if missing:
+        print(f"WARNING: {output_file.name}: {len(missing)} question(s) still have no edited question; "
+              f"run again to retry them: {missing}")
 
 
 def main():
@@ -97,9 +126,6 @@ def main():
 
             if not model_folder.is_dir():
                 print(f"{model_folder} not found; skipping")
-                continue
-            if output_file.exists():
-                print(f"{output_file.name} already exists, not rebuilding (delete it to generate again)")
                 continue
 
             source_file = single_file_in(model_folder)
