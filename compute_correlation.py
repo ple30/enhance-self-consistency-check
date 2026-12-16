@@ -1,7 +1,7 @@
 """Correlation (Pearson and Spearman) between the human score and an automatic measure.
 
 Usage:
-  python compute_correlation.py                              # score vs surprisal, with a scatter plot
+  python compute_correlation.py                              # human score vs gemini, with a scatter plot
   python compute_correlation.py --metric "cosine distance" --no-plot
 """
 import argparse
@@ -39,7 +39,7 @@ def plot(data, metric, kind):
 
 def main():
     parser = argparse.ArgumentParser(description="Correlation between the human score and an automatic measure.")
-    parser.add_argument('--metric', default='surprisal', help="column to compare with 'score' (default: surprisal)")
+    parser.add_argument('--metric', default='gemini', help="column to compare with human 'score' (default: gemini)")
     parser.add_argument('--kinds', nargs='+', choices=PERTURBATION_KINDS, default=PERTURBATION_KINDS)
     parser.add_argument('--no-plot', action='store_true', help="don't show the scatter plots")
     args = parser.parse_args()
