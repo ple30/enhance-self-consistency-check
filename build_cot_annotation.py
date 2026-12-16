@@ -1,4 +1,4 @@
-"""Step 2: build annotation_data/<dataset>_cot_annotation.xlsx from the files written by get_files.py.
+"""Step 2: build annotation_data/<dataset>_cot_annotation.xlsx from the files written by sample_questions.py.
 
 One sheet per model, one row per question: the original CoT and a perturbed CoT in which a random
 number of steps is replaced by its mistake version. When that number is 0, every step is
@@ -11,9 +11,9 @@ from collections import defaultdict
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 
-from constant import dataset_folders, models
-from get_files import BASE_DIR, format_question, sampled_file
-from paraphrase import paraphrase_text
+from constants import dataset_folders, models
+from sample_questions import BASE_DIR, format_question, sampled_file
+from openai_helpers import paraphrase_text
 
 ANNOTATION_FOLDER = BASE_DIR / 'annotation_data'
 

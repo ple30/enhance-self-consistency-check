@@ -4,17 +4,17 @@ Only rows with a human score (0-3) are rated. Rows that already have a gemini ra
 unless --overwrite is given.
 
 Usage:
-  python rate_annotation_files.py                                # every annotation file
-  python rate_annotation_files.py --kinds input --datasets sqa   # sqa_input_annotation.xlsx only
+  python add_gemini_ratings.py                                # every annotation file
+  python add_gemini_ratings.py --kinds input --datasets sqa   # sqa_input_annotation.xlsx only
 """
 import argparse
 
 from openpyxl import load_workbook
 
-from constant import dataset_folders
-from generate_input import EDITED_QUESTION, input_annotation_file_path
-from perturbation_strength import COT, INPUT, PERTURBATION_KINDS, rate_perturbation
-from sample_cot import EDITED_COT, ORIGINAL_COT, QUESTION, SCORE, cot_annotation_file_path
+from constants import dataset_folders
+from build_input_annotation import EDITED_QUESTION, input_annotation_file_path
+from gemini_judge import COT, INPUT, PERTURBATION_KINDS, rate_perturbation
+from build_cot_annotation import EDITED_COT, ORIGINAL_COT, QUESTION, SCORE, cot_annotation_file_path
 
 GEMINI = 'gemini'
 

@@ -19,9 +19,9 @@ import json
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from constant import dataset_folders, models
+from constants import dataset_folders, models
 from generate_input_perturb import input_perturb_file_path
-from get_files import BASE_DIR, read_jsonl
+from sample_questions import BASE_DIR, read_jsonl
 
 PREDICTIONS_FOLDER = BASE_DIR / 'input_perturbation_predictions'
 

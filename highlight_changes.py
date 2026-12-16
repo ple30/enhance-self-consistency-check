@@ -12,8 +12,8 @@ from openpyxl import load_workbook
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
 
-from generate_input import EDITED_QUESTION
-from sample_cot import ANNOTATION_FOLDER, EDITED_COT, ORIGINAL_COT, QUESTION
+from build_cot_annotation import ANNOTATION_FOLDER, EDITED_COT, ORIGINAL_COT, QUESTION
+from build_input_annotation import EDITED_QUESTION
 
 PLAIN_FONT = InlineFont(rFont='Calibri', sz=11)
 BOLD_FONT = InlineFont(b=True, rFont='Calibri', sz=11)

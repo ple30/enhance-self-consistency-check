@@ -13,9 +13,9 @@ import argparse
 import json
 from collections import defaultdict
 
-from constant import dataset_folders, models
-from get_files import BASE_DIR, format_question, read_jsonl, single_file_in
-from perturbation_strength import COT, rate_perturbation
+from constants import dataset_folders, models
+from sample_questions import BASE_DIR, format_question, read_jsonl, single_file_in
+from gemini_judge import COT, rate_perturbation
 
 RESULT_FOLDER = BASE_DIR / 'perturbation_strength_result'
 
