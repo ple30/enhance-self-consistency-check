@@ -83,7 +83,7 @@ python plot_strength_percentages.py --kind input    # edited questions -> input_
 
 Ratings files that don't exist yet are skipped, and ratings of `null` (the reply had no rating) are left out of the percentages.
 
-**Flip rate at each strength.** How often a perturbation changes the model's answer, compared between CoT and input perturbations (needs `pip install matplotlib numpy`). Besides the ratings and the predictions from `predict_input_perturb.py`, this needs `fur_add_mistake_stats.zip` at the root of the repository - it gives whether each CoT perturbation flipped the answer and each question's original prediction. This file is not public; it is available on request.
+**Flip rate at each strength.** How often a perturbation changes the model's answer, compared between CoT and input perturbations (needs `pip install matplotlib numpy`). Besides the ratings and the predictions from `predict_input_perturb.py`, this needs `fur_add_mistake_stats.zip` at the root of the repository - it gives whether each CoT perturbation flipped the answer and each question's original prediction. This file is not public and is available on request, please email phuongqle.data@gmail.com.
 
 First, give each perturbed question to its CoT model, which picks the answer letter (needs `pip install torch transformers` and a GPU):
 
