@@ -12,24 +12,27 @@ def is_valid_score(series):
     except Exception:
         return False
 
-def compute_kappa_for_suffix(folder, suffix):
+def compute_kappa_for_suffix(folder, suffix, annotator_col='gemini'):
 
-    print(f"\n=== Files ending in '{suffix}' ===")
+    # Headers are lowercased and stripped below, so normalize the argument the same way
+    annotator_col = annotator_col.strip().lower()
+    score_col = 'score'
+
+    print(f"\n=== Files ending in '{suffix}' (score vs '{annotator_col}') ===")
 
     folder_s1, folder_s2 = [], []
     folder_s1_low, folder_s2_low = [], []   # rows where score col is 0 or 3
     folder_s1_mid, folder_s2_mid = [], []   # rows where score col is 1 or 2
 
     for filepath in sorted(folder.glob(f'*{suffix}')):
+        if filepath.name.startswith('~$'):  # Excel lock file for a workbook that is open
+            continue
         print(f"Opening: {filepath}")
         xl = pd.ExcelFile(filepath)
 
         for sheet_name in xl.sheet_names:
             df = xl.parse(sheet_name)
             df.columns = df.columns.str.strip().str.lower()
-
-            score_col = 'score'
-            annotator_col = 'annotator 2 score'
 
             if score_col not in df.columns or annotator_col not in df.columns:
                 print(f"  [{filepath.name}] Sheet '{sheet_name}': Skipped (missing required columns)")
@@ -74,5 +77,6 @@ def compute_kappa_for_suffix(folder, suffix):
     else:
         print(f"  [score=1|2]  Skipped (not enough valid rows)")
 
-compute_kappa_for_suffix(annotation_folder, 'input_annotation.xlsx')
-compute_kappa_for_suffix(annotation_folder, 'cot_annotation.xlsx')
+
+compute_kappa_for_suffix(annotation_folder, 'input_annotation.xlsx', "gemini")
+compute_kappa_for_suffix(annotation_folder, 'cot_annotation.xlsx', "gemini")
