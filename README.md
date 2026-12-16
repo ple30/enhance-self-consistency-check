@@ -41,7 +41,7 @@ Both scripts report the evaluation of strength measures on the input and CoT per
 
 ### 2. Strength of all existing CoT perturbations and generated input annotations
 
-The LLM judge ([gemini_judge.py](gemini_judge.py), `gemini-3-flash-preview` with the rating guide and the few-shot examples in [examples_for_llm](examples_for_llm/)) rates every perturbation from 0 to 3. You need:
+The LLM judge ([gemini_judge.py](gemini_judge.py), `gemini-3-flash-preview` with the [Perturbation Strength Rating Guide.docx](Perturbation%20Strength%20Rating%20Guide.docx) and the few-shot examples in [examples_for_llm](examples_for_llm/)) rates every perturbation from 0 to 3. You need:
 - the 4 dataset folders at the root of the repository (see [Getting the source data](annotation_data/README.md#getting-the-source-data))
 - `pip install google-genai`, and `GEMINI_API_KEY` set
 
