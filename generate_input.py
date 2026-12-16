@@ -16,7 +16,7 @@ from openpyxl.utils import get_column_letter
 
 from constant import dataset_folders
 from paraphrase import OPENAI_MODEL, extract_labeled_line, openai_client
-from sample_cot import ANNOTATION_FOLDER, COMMENT, ID, ORIGINAL_COT, QUESTION, SCORE, cot_annotation_file
+from sample_cot import ANNOTATION_FOLDER, COMMENT, ID, ORIGINAL_COT, QUESTION, SCORE, cot_annotation_file_path
 
 EDITED_QUESTION = 'Edited Question'
 
@@ -336,7 +336,7 @@ def main():
     BATCH_FOLDER.mkdir(parents=True, exist_ok=True)
 
     for dataset in dataset_folders:
-        cot_file = cot_annotation_file(dataset)
+        cot_file = cot_annotation_file_path(dataset)
         input_file = input_annotation_file(dataset)
 
         # Build the blank input annotation file once; never overwrite one that exists,
