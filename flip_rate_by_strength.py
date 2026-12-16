@@ -8,7 +8,7 @@ no flip information for the generated input perturbations, which are computed he
 - CoT perturbations: 'mistake_flipped' of every perturbed step in the minimal-mistake results
   (fur_add_mistake_stats.zip), grouped by the ratings from rate_cot_perturbations.py.
 - Input perturbations: the model's answer to the edited question is compared with its original
-  CoT prediction from the same zip, and grouped by the ratings from rate_input_perturbations.py.
+  answer, and grouped by the ratings from rate_input_perturbations.py.
   The answer comes from one of two sets of predictions (--input-predictions):
     direct  the model picks the answer letter right away (predict_input_perturb.py)
     cot     the model first generates its CoT for the edited question, then picks the letter
