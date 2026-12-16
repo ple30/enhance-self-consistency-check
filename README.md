@@ -39,3 +39,4 @@ Both scripts report the evaluation of strength measures on the input and CoT per
 - For LLM judge: run `python add_gemini_ratings.py`, with `GEMINI_API_KEY` set. The LLM judge recomputes the column `gemini` for rows without a rating; add `--overwrite` to rate every row again.
 - `cosine distance`: `python add_cosine_distance.py` (needs `sentence-transformers`). It recomputes the column for every annotation file.
 
+### 2. Strength of all existing CoT perturbations and generated input annotations
