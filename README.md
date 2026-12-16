@@ -5,6 +5,15 @@ Explanations using Perturbation Strength. [Preprint](https://doi.org/10.48550/ar
 
 **Note**: This repository is a work in progress. Some code is not yet available and the repository structure is still being organised.
 
+### Setup
+Python 3.8 or newer. From the root of the repository:
+
+```bash
+pip install -r requirements.txt
+```
+
+This covers everything except the local models (`predict_input_perturb.py`) and cosine distance (`add_cosine_distance.py`), which also need `pip install -r requirements-gpu.txt` (`torch`, `transformers`, `sentence-transformers`; a GPU is recommended).
+
 ### 1. Evaluation of perturbation strength measures on human-annotated data
 - The **human-annotated data** can be found in [annotation_data](annotation_data/). See [annotation_data/README.md](annotation_data/README.md) for its source and how to rebuild the annotation files.
 - Perturbation Strength Rating Guide for Human annotators: [Perturbation Strength Rating Guide.docx](Perturbation%20Strength%20Rating%20Guide.docx).
@@ -37,13 +46,13 @@ Both scripts report the evaluation of strength measures on the input and CoT per
 
 **Recomputing a measure** (optional; both scripts write into the annotation files):
 - For LLM judge: run `python add_gemini_ratings.py`, with `GEMINI_API_KEY` set. The LLM judge recomputes the column `gemini` for rows without a rating; add `--overwrite` to rate every row again.
-- `cosine distance`: `python add_cosine_distance.py` (needs `sentence-transformers`). It recomputes the column for every annotation file.
+- `cosine distance`: `python add_cosine_distance.py` (needs `requirements-gpu.txt`). It recomputes the column for every annotation file.
 
 ### 2. Strength of all existing CoT perturbations and generated input annotations
 
 The LLM judge ([gemini_judge.py](gemini_judge.py), `gemini-3-flash-preview` with the [Perturbation Strength Rating Guide.docx](Perturbation%20Strength%20Rating%20Guide.docx) and the few-shot examples in [examples_for_llm](examples_for_llm/)) rates every perturbation from 0 to 3. You need:
 - the 4 dataset folders at the root of the repository (see [Getting the source data](annotation_data/README.md#getting-the-source-data))
-- `pip install google-genai`, and `GEMINI_API_KEY` set
+- `GEMINI_API_KEY` set
 
 **Rating the existing CoT perturbations.** Every instance in the source `.out` files (one CoT step replaced by its mistake version) is rated:
 
@@ -53,7 +62,7 @@ python rate_cot_perturbations.py
 
 Output: `perturbation_strength_result/<dataset>_<model>_ratings.jsonl`, one line per perturbation: `{"question_id", "step_idx", "rating"}`.
 
-**Rating the generated input perturbations.** First, generate one edited question for every question with gpt-4o-mini (needs `pip install openai` and `OPENAI_API_KEY`):
+**Rating the generated input perturbations.** First, generate one edited question for every question with gpt-4o-mini (needs `OPENAI_API_KEY`):
 
 ```bash
 python generate_input_perturb.py
@@ -71,7 +80,7 @@ All three scripts run every dataset and model by default; use `--datasets` and `
 - the rating scripts skip perturbations already in the ratings file
 - `generate_input_perturb.py` asks again only for the questions that have no edited question yet
 
-**Plotting the strength distribution.** Once the ratings exist, plot the percentage of perturbations at each strength, with a panel per dataset and a bar per model (needs `pip install matplotlib`):
+**Plotting the strength distribution.** Once the ratings exist, plot the percentage of perturbations at each strength, with a panel per dataset and a bar per model:
 
 ```bash
 python plot_strength_percentages.py                 # CoT perturbations -> cot_strength_percentages.pdf
@@ -83,9 +92,9 @@ python plot_strength_percentages.py --kind input    # edited questions -> input_
 
 Ratings files that don't exist yet are skipped.
 
-**Flip rate at each strength.** How often a perturbation changes the model's answer, compared between CoT and input perturbations (needs `pip install matplotlib numpy`). Besides the ratings and the predictions from `predict_input_perturb.py`, this needs `fur_add_mistake_stats.zip` at the root of the repository - it gives whether each CoT perturbation flipped the answer and each question's original prediction. This file is not public and is available on request, please email phuongqle.data@gmail.com.
+**Flip rate at each strength.** How often a perturbation changes the model's answer, compared between CoT and input perturbations. Besides the ratings and the predictions from `predict_input_perturb.py`, this needs `fur_add_mistake_stats.zip` at the root of the repository - it gives whether each CoT perturbation flipped the answer and each question's original prediction. This file is not public and is available on request, please email phuongqle.data@gmail.com.
 
-First, give each perturbed question to its CoT model, which picks the answer letter (needs `pip install torch transformers` and a GPU):
+First, give each perturbed question to its CoT model, which picks the answer letter (needs `requirements-gpu.txt` and a GPU):
 
 ```bash
 python predict_input_perturb.py
