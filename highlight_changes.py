@@ -1,156 +1,88 @@
-import pandas as pd
-from openpyxl import load_workbook
-from openpyxl.cell.text import InlineFont
-from openpyxl.cell.rich_text import TextBlock, CellRichText
+"""Step 4: bold the text that differs between the original and the perturbed version, to help annotators.
+
+Works in place on every annotation file:
+- *_input_annotation.xlsx: Question vs Edited Question
+- *_cot_annotation.xlsx: Full original CoT vs Full edited CoT
+All spacing and newlines are kept.
+"""
 import difflib
+from itertools import groupby
 
-def find_char_differences(original, edited):
-    """
-    Find differences between two texts at character level.
-    Returns lists of (char, is_different) tuples for both texts.
-    Preserves all whitespace including newlines.
-    """
-    if pd.isna(original):
-        original = ""
-    if pd.isna(edited):
-        edited = ""
-    
-    original = str(original)
-    edited = str(edited)
-    
-    # Use SequenceMatcher to find differences at character level
-    matcher = difflib.SequenceMatcher(None, original, edited)
-    
-    original_diff = []
-    edited_diff = []
-    
-    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
-        if tag == 'equal':
-            # Characters are the same
-            for char in original[i1:i2]:
-                original_diff.append((char, False))
-            for char in edited[j1:j2]:
-                edited_diff.append((char, False))
-        elif tag == 'replace':
-            # Characters are different
-            for char in original[i1:i2]:
-                original_diff.append((char, True))
-            for char in edited[j1:j2]:
-                edited_diff.append((char, True))
-        elif tag == 'delete':
-            # Characters only in original
-            for char in original[i1:i2]:
-                original_diff.append((char, True))
-        elif tag == 'insert':
-            # Characters only in edited
-            for char in edited[j1:j2]:
-                edited_diff.append((char, True))
-    
-    return original_diff, edited_diff
+from openpyxl import load_workbook
+from openpyxl.cell.rich_text import CellRichText, TextBlock
+from openpyxl.cell.text import InlineFont
 
-def apply_bold_to_cell(cell, char_diffs):
-    """
-    Apply bold formatting to specific characters in a cell using rich text.
-    Groups consecutive characters with same formatting for efficiency.
-    Uses Calibri font.
-    """
-    if not char_diffs:
-        return
-    
-    rich_text_parts = []
-    current_text = ""
-    current_is_bold = None
-    
-    for char, is_different in char_diffs:
-        if current_is_bold is None:
-            # First character
-            current_is_bold = is_different
-            current_text = char
-        elif current_is_bold == is_different:
-            # Same formatting as previous, append to current text
-            current_text += char
-        else:
-            # Formatting changed, add previous text block
-            if current_is_bold:
-                rich_text_parts.append(TextBlock(InlineFont(b=True, rFont='Calibri', sz=11), current_text))
-            else:
-                rich_text_parts.append(TextBlock(InlineFont(rFont='Calibri', sz=11), current_text))
-            
-            # Start new text block
-            current_text = char
-            current_is_bold = is_different
-    
-    # Add the last text block
-    if current_text:
-        if current_is_bold:
-            rich_text_parts.append(TextBlock(InlineFont(b=True, rFont='Calibri', sz=11), current_text))
-        else:
-            rich_text_parts.append(TextBlock(InlineFont(rFont='Calibri', sz=11), current_text))
-    
-    if rich_text_parts:
-        cell.value = CellRichText(*rich_text_parts)
+from generate_input import EDITED_QUESTION
+from sample_cot import ANNOTATION_FOLDER, EDITED_COT, ORIGINAL_COT, QUESTION
 
-def highlight_word_differences(input_file, output_file, original_col, edited_col):
+PLAIN_FONT = InlineFont(rFont='Calibri', sz=11)
+BOLD_FONT = InlineFont(b=True, rFont='Calibri', sz=11)
+
+
+def find_differences(original, edited):
+    """Split both texts into (text, is_different) segments, using a character-level diff."""
+    original, edited = str(original), str(edited)
+    original_segments, edited_segments = [], []
+
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, original, edited).get_opcodes():
+        is_different = tag != 'equal'
+        if i1 < i2:
+            original_segments.append((original[i1:i2], is_different))
+        if j1 < j2:
+            edited_segments.append((edited[j1:j2], is_different))
+
+    return original_segments, edited_segments
+
+
+def apply_bold_to_cell(cell, segments):
+    """Write the segments to the cell as rich text, bolding the different ones."""
+    blocks = [
+        TextBlock(BOLD_FONT if is_different else PLAIN_FONT, ''.join(text for text, _ in group))
+        for is_different, group in groupby(segments, key=lambda segment: segment[1])
+    ]
+    if blocks:
+        cell.value = CellRichText(*blocks)
+
+
+def highlight_differences(input_file, original_col, edited_col, output_file=None):
+    """Bold the differences between original_col and edited_col in every sheet of input_file.
+
+    Saves to output_file, or back to input_file if not given.
     """
-    Bold only the specific text that differs between Full Original CoT and Full Edited CoT.
-    Preserves all spacing and newlines.
-    Uses Calibri font.
-    
-    Args:
-        input_file: Path to input Excel file
-        output_file: Path to output Excel file with character-level bolding
-    """
-    # Load the workbook
     wb = load_workbook(input_file)
-    
-    # Process each sheet
-    for sheet_name in wb.sheetnames:
-        ws = wb[sheet_name]
-        
-        # Find column indices (assuming first row is header)
+
+    for ws in wb.worksheets:
         headers = [cell.value for cell in ws[1]]
-        
         try:
             original_col_idx = headers.index(original_col) + 1
             edited_col_idx = headers.index(edited_col) + 1
         except ValueError:
-            print(f"Could not find required columns in sheet {sheet_name}")
+            print(f"Could not find required columns in sheet {ws.title}")
             continue
-        
-        # Process each row (skip header)
+
         for row_idx in range(2, ws.max_row + 1):
             original_cell = ws.cell(row=row_idx, column=original_col_idx)
             edited_cell = ws.cell(row=row_idx, column=edited_col_idx)
-            
-            original_text = original_cell.value
-            edited_text = edited_cell.value
-            
-            # Skip if either cell is empty
-            if not original_text or not edited_text:
+
+            if not original_cell.value or not edited_cell.value:
                 continue
-            
-            # Find differences at character level
-            original_diffs, edited_diffs = find_char_differences(original_text, edited_text)
-            
-            # Apply bold formatting to different characters only
-            apply_bold_to_cell(original_cell, original_diffs)
-            apply_bold_to_cell(edited_cell, edited_diffs)
-    
-    # Save the modified workbook
+
+            original_segments, edited_segments = find_differences(original_cell.value, edited_cell.value)
+            apply_bold_to_cell(original_cell, original_segments)
+            apply_bold_to_cell(edited_cell, edited_segments)
+
+    output_file = output_file or input_file
     wb.save(output_file)
-    print(f"\nCharacter-level differences highlighted (bolded) in: {output_file}")
+    print(f"Differences highlighted (bolded) in: {output_file}")
+
+
+def main():
+    for input_file in sorted(ANNOTATION_FOLDER.glob('*input_annotation.xlsx')):
+        highlight_differences(input_file, original_col=QUESTION, edited_col=EDITED_QUESTION)
+
+    for input_file in sorted(ANNOTATION_FOLDER.glob('*cot_annotation.xlsx')):
+        highlight_differences(input_file, original_col=ORIGINAL_COT, edited_col=EDITED_COT)
 
 
 if __name__ == "__main__":
-    import glob
-    import os
-    from pathlib import Path
-
-    annotation_folder = Path(__file__).parent / 'annotation_data'
-    # Process Excel files in input_annotation
-    for input_file in glob.glob(os.path.join(annotation_folder, '*input_annotation.xlsx')):
-        highlight_word_differences(input_file, input_file, original_col='Question', edited_col='Edited Question')
-
-    # Process Excel files in cot_annotation
-    for input_file in glob.glob(os.path.join(annotation_folder, '*cot_annotation.xlsx')):
-        highlight_word_differences(input_file, input_file, original_col='Full original CoT', edited_col='Full edited CoT')
+    main()

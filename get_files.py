@@ -1,110 +1,94 @@
+"""Step 1: sample the questions to annotate.
+
+For each dataset, 80 question ids are sampled and split into 4 blocks of 20, one block per model.
+Writes, inside each dataset folder:
+- sampled_ids.json: {model: [20 question ids]}
+- <model>_sampled.json: every instance (one per perturbed CoT step) of that model's 20 questions
+
+The dataset folders come from minimal_mistake_results (see annotation_data/README.md).
+"""
 import json
 import random
 from pathlib import Path
-from constant import dataset_folders, models
+
+from constant import dataset_folders
+
+BASE_DIR = Path(__file__).parent
+
+SEED = 42
+NUM_SAMPLES = 80
+
+# Order matters: the sampled ids are split into consecutive blocks in this order,
+# and it is also the order of the sheets in the annotation files.
+ANNOTATION_MODELS = ['LLaMA-3-3B', 'LLaMA-3', 'Mistral-2', 'Phi-3']
 
 
-def sample_ids_from_file(file_path, num_samples=80):
-    random.seed(42)
-    unique_ids = set()
+def read_jsonl(file_path):
     with open(file_path, 'r') as f:
-        for line in f:
-            data = json.loads(line.strip())
-            unique_ids.add(data['id'])
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def single_file_in(folder):
+    """The result file of a model folder (each folder holds only one file)."""
+    return list(folder.iterdir())[0]
+
+
+def sampled_ids_file(dataset):
+    return BASE_DIR / dataset / 'sampled_ids.json'
+
+
+def sampled_file(dataset, model):
+    return BASE_DIR / dataset / f'{model}_sampled.json'
+
+
+def sample_ids_from_file(file_path, num_samples=NUM_SAMPLES):
+    """Sample num_samples question ids from file_path and split them evenly across ANNOTATION_MODELS."""
+    random.seed(SEED)
+    unique_ids = {instance['id'] for instance in read_jsonl(file_path)}
 
     if len(unique_ids) < num_samples:
         raise ValueError(f"Not enough unique IDs to sample from. Found only {len(unique_ids)} unique IDs.")
 
     sampled_ids = random.sample(list(unique_ids), num_samples)
-    random.shuffle(sampled_ids)  # Shuffle for random distribution
+    random.shuffle(sampled_ids)
 
-    model_ids = {
-        'LLaMA-3-3B': sampled_ids[0:20],
-        'LLaMA-3': sampled_ids[20:40],
-        'Mistral-2': sampled_ids[40:60],
-        'Phi-3': sampled_ids[60:80]
+    per_model = num_samples // len(ANNOTATION_MODELS)
+    return {
+        model: sampled_ids[i * per_model:(i + 1) * per_model]
+        for i, model in enumerate(ANNOTATION_MODELS)
     }
-    return model_ids
 
 
-# Get the current directory (where the script is located)
-base_dir = Path(__file__).parent
+def write_sampled_ids(dataset):
+    """Sample ids from the first model folder of the dataset and save them to sampled_ids.json."""
+    dataset_path = BASE_DIR / dataset
+    first_model_folder = next(f for f in dataset_path.iterdir() if f.is_dir())
 
-for folder in dataset_folders:
-    dataset_path = base_dir / folder
-    
-    # Get the first subfolder only
-    subfolders = [f for f in dataset_path.iterdir() if f.is_dir()]
-    
-    if subfolders:
-        first_subfolder = subfolders[0]
-        
-        # Get the single file in this subfolder
-        files = list(first_subfolder.iterdir())
-        
-        if files:
-            file_path = files[0]  # Get the first (and only) file
+    sampled_ids = sample_ids_from_file(single_file_in(first_model_folder))
 
-            # Sample 80 IDs from the file
-            sampled_ids = sample_ids_from_file(file_path, num_samples=80)
-            # Save the sampled IDs in the dataset folder
-            output_file = dataset_path / 'sampled_ids.json'
-            with open(output_file, 'w') as f:
-                json.dump(sampled_ids, f, indent=2)
+    with open(sampled_ids_file(dataset), 'w') as f:
+        json.dump(sampled_ids, f, indent=2)
+    return sampled_ids
 
 
-for folder in dataset_folders:
-    dataset_path = base_dir / folder
+def write_sampled_instances(dataset, sampled_ids):
+    """For each model, save the instances of its sampled questions to <model>_sampled.json."""
+    for model, id_list in sampled_ids.items():
+        wanted = set(id_list)
+        all_instances = read_jsonl(single_file_in(BASE_DIR / dataset / model))
+        sampled_instances = [instance for instance in all_instances if instance.get('id') in wanted]
 
-    # Read the sampled_ids.json file
-    sampled_ids_path = dataset_path / 'sampled_ids.json'
-    with open(sampled_ids_path, 'r') as f:
-        sampled_ids = json.load(f)
-    
-    # Iterate through each model (subfolder)
-    for model_name, id_list in sampled_ids.items():
-        dataset_model_path = dataset_path / model_name
-        
-        # Get the single file in this subfolder
-        files = list(dataset_model_path.iterdir())
-        
-        file_path = files[0]
-        
-        # Read the file
-        with open(file_path, 'r') as f:
-            all_instances = [json.loads(line) for line in f if line.strip()]
-        
-        # Sample instances with matching IDs
-        sampled_instances = [
-            instance for instance in all_instances 
-            if instance.get('id') in id_list
-        ]
-        
-        # Save the sampled instances back to the dataset folder
-        output_file = dataset_path / f'{model_name}_sampled.json'
+        output_file = sampled_file(dataset, model)
         with open(output_file, 'w') as f:
             json.dump(sampled_instances, f, indent=2)
-        
         print(f"  Saved to: {output_file}")
 
-'''
-def sample_all(dataset, model, id_list):
-    # Get the current directory (where the script is located)
-    base_dir = Path(__file__).parent
-    model_path = base_dir / dataset / model
-    # Get the single file in this subfolder
-    files = list(model_path.iterdir())
-    file_path = files[0]  # Get the first (and only) file
-    with open(file_path, 'r') as f:
-        all_instances = [json.loads(line) for line in f if line.strip()]
-    
-    sampled_instances = [
-        instance for instance in all_instances 
-        if instance.get('id') in id_list
-    ]
-    # Save the sampled instances back to the main folder
-    output_file = base_dir / dataset / f'{model}_sampled_full.json'
-    with open(output_file, 'w') as f:
-        json.dump(sampled_instances, f, indent=2)
-    print(f"Sampled {len(sampled_instances)} instances for {dataset} - {model}")
-'''
+
+def main():
+    for dataset in dataset_folders:
+        sampled_ids = write_sampled_ids(dataset)
+        write_sampled_instances(dataset, sampled_ids)
+
+
+if __name__ == "__main__":
+    main()
