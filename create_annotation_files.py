@@ -1,10 +1,10 @@
 """Build the annotation files in annotation_data/ by running every step in order.
 
 Steps:
-  sample      get_files.py          sample the questions for each model
-  cot         sample_cot.py         <dataset>_cot_annotation.xlsx (perturbed CoTs)
-  input       generate_input.py     <dataset>_input_annotation.xlsx (edited questions, OpenAI batch)
-  highlight   highlight_changes.py  bold the differences in both files
+  sample      sample_questions.py        sample the questions for each model
+  cot         build_cot_annotation.py    <dataset>_cot_annotation.xlsx (perturbed CoTs)
+  input       build_input_annotation.py  <dataset>_input_annotation.xlsx (edited questions, OpenAI batch)
+  highlight   highlight_changes.py       bold the differences in both files
 
 Steps reuse what they already built (sampled ids, annotation files, batch results),
 so the pipeline can be re-run or resumed.
@@ -16,15 +16,15 @@ Usage:
 """
 import argparse
 
-import generate_input
-import get_files
+import build_cot_annotation
+import build_input_annotation
 import highlight_changes
-import sample_cot
+import sample_questions
 
 STEPS = {
-    'sample': get_files.main,
-    'cot': sample_cot.main,
-    'input': generate_input.main,
+    'sample': sample_questions.main,
+    'cot': build_cot_annotation.main,
+    'input': build_input_annotation.main,
     'highlight': highlight_changes.main,
 }
 

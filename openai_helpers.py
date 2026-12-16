@@ -1,4 +1,4 @@
-"""gpt-4o-mini helpers shared by sample_cot.py (paraphrasing) and generate_input.py (edited questions)."""
+"""gpt-4o-mini helpers shared by build_cot_annotation.py (paraphrasing) and build_input_annotation.py (edited questions)."""
 import re
 from functools import lru_cache
 

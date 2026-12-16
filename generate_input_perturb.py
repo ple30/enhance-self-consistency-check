@@ -18,10 +18,10 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from constant import dataset_folders, models
-from generate_input import EDITED_QUESTION_LABEL
-from get_files import BASE_DIR, format_question, read_jsonl, single_file_in
-from paraphrase import OPENAI_MODEL, extract_labeled_line, openai_client
+from constants import dataset_folders, models
+from build_input_annotation import EDITED_QUESTION_LABEL
+from sample_questions import BASE_DIR, format_question, read_jsonl, single_file_in
+from openai_helpers import OPENAI_MODEL, extract_labeled_line, openai_client
 
 MAX_WORKERS = 10
 MAX_ATTEMPTS = 3

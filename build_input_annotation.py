@@ -14,9 +14,9 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 
-from constant import dataset_folders
-from paraphrase import OPENAI_MODEL, extract_labeled_line, openai_client
-from sample_cot import ANNOTATION_FOLDER, COMMENT, ID, ORIGINAL_COT, QUESTION, SCORE, cot_annotation_file_path
+from constants import dataset_folders
+from openai_helpers import OPENAI_MODEL, extract_labeled_line, openai_client
+from build_cot_annotation import ANNOTATION_FOLDER, COMMENT, ID, ORIGINAL_COT, QUESTION, SCORE, cot_annotation_file_path
 
 EDITED_QUESTION = 'Edited Question'
 

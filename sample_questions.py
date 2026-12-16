@@ -11,7 +11,7 @@ import json
 import random
 from pathlib import Path
 
-from constant import dataset_folders, models
+from constants import dataset_folders, models
 
 BASE_DIR = Path(__file__).parent
 

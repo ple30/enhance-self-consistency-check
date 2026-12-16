@@ -9,7 +9,7 @@ import argparse
 import matplotlib.pyplot as plt
 from scipy.stats import pearsonr, spearmanr
 
-from evaluate_strength_measures import PERTURBATION_KINDS, file_suffix, load_scores, report_by_subset
+from measure_scores import PERTURBATION_KINDS, file_suffix, load_scores, report_by_subset
 
 # Axis labels for the plot; other metrics use the column name
 METRIC_LABELS = {

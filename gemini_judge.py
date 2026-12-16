@@ -1,6 +1,6 @@
 """LLM judge for perturbation strength (0-3), using Gemini with the rating guide and few-shot examples.
 
-Shared by rate_annotation_files.py (annotation xlsx files) and rate_cot_perturbations.py (.out files).
+Shared by add_gemini_ratings.py (annotation xlsx files) and rate_cot_perturbations.py (.out files).
 The API key is read from the GEMINI_API_KEY (or GOOGLE_API_KEY) environment variable.
 """
 import re

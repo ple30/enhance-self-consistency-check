@@ -8,7 +8,7 @@ import argparse
 
 from sklearn.metrics import cohen_kappa_score
 
-from evaluate_strength_measures import PERTURBATION_KINDS, file_suffix, load_scores, report_by_subset
+from measure_scores import PERTURBATION_KINDS, file_suffix, load_scores, report_by_subset
 
 LABELS = [0, 1, 2, 3]
 

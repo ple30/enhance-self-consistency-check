@@ -33,9 +33,9 @@ python compute_correlation.py --metric "cosine distance" --no-plot
 python compute_correlation.py --metric surprisal     # human score vs change in surprisal, with a scatter plot
 ```
 
-Both scripts report the evaluation of strength measures on the input and CoT perturbations separately. The shared code is in [evaluate_strength_measures.py](evaluate_strength_measures.py).
+Both scripts report the evaluation of strength measures on the input and CoT perturbations separately. The shared code is in [measure_scores.py](measure_scores.py).
 
 **Recomputing a measure** (optional; both scripts write into the annotation files):
-- For LLM judge: run `python rate_annotation_files.py`, with `GEMINI_API_KEY` set. The LLM judge recomputes the column `gemini` for rows without a rating; add `--overwrite` to rate every row again.
-- `cosine distance`: `python cosine_distance.py` (needs `sentence-transformers`). It recomputes the column for every annotation file.
+- For LLM judge: run `python add_gemini_ratings.py`, with `GEMINI_API_KEY` set. The LLM judge recomputes the column `gemini` for rows without a rating; add `--overwrite` to rate every row again.
+- `cosine distance`: `python add_cosine_distance.py` (needs `sentence-transformers`). It recomputes the column for every annotation file.
 
