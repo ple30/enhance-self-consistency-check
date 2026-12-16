@@ -40,3 +40,33 @@ Both scripts report the evaluation of strength measures on the input and CoT per
 - `cosine distance`: `python add_cosine_distance.py` (needs `sentence-transformers`). It recomputes the column for every annotation file.
 
 ### 2. Strength of all existing CoT perturbations and generated input annotations
+
+The LLM judge ([gemini_judge.py](gemini_judge.py), `gemini-3-flash-preview` with the [Perturbation Strength Rating Guide.docx](Perturbation%20Strength%20Rating%20Guide.docx) and the few-shot examples in [examples_for_llm](examples_for_llm/)) rates every perturbation from 0 to 3. You need:
+- the 4 dataset folders at the root of the repository (see [Getting the source data](annotation_data/README.md#getting-the-source-data))
+- `pip install google-genai`, and `GEMINI_API_KEY` set
+
+**Rating the existing CoT perturbations.** Every instance in the source `.out` files (one CoT step replaced by its mistake version) is rated:
+
+```bash
+python rate_cot_perturbations.py
+```
+
+Output: `perturbation_strength_result/<dataset>_<model>_ratings.jsonl`, one line per perturbation: `{"question_id", "step_idx", "rating"}`.
+
+**Rating the generated input perturbations.** First, generate one edited question for every question with gpt-4o-mini (needs `pip install openai` and `OPENAI_API_KEY`):
+
+```bash
+python generate_input_perturb.py
+```
+
+Output: `<dataset>/<dataset>_<model>_input_perturb.jsonl`. Then rate the edited questions:
+
+```bash
+python rate_input_perturbations.py
+```
+
+Output: `perturbation_strength_result/input_perturbation/<dataset>_<model>_ratings.jsonl`, one line per question: `{"question_id", "rating"}`.
+
+All three scripts run every dataset and model by default; use `--datasets` and `--models` to choose, for example `python rate_input_perturbations.py --datasets sqa --models Phi-3`. They keep what is already done, so a stopped run can be started again:
+- the rating scripts skip perturbations already in the ratings file
+- `generate_input_perturb.py` asks again only for the questions that have no edited question yet (after 3 failed attempts, a question is saved with `edited_question: null`, and the rating script skips it)
