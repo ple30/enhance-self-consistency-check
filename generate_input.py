@@ -27,6 +27,9 @@ NEW_COLUMNS = [  # (column, header, width), after the copied columns
     ('F', SCORE, 8),
 ]
 
+# gpt-4o-mini is asked to start its reply with this label
+EDITED_QUESTION_LABEL = "Edited question: "
+
 # Written in the Edited Question column when there is no usable gpt-4o-mini result for a row
 MISSING_EDIT = "[MISSING EDIT: no gpt-4o-mini result for this question]"
 
@@ -248,7 +251,7 @@ def parse_results(result_file):
                 continue
 
             content = response["body"]["choices"][0]["message"]["content"]
-            results[obj["custom_id"]] = extract_labeled_line(content, "Edited question: ")
+            results[obj["custom_id"]] = extract_labeled_line(content, EDITED_QUESTION_LABEL)
 
     return results
 
